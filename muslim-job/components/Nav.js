@@ -5,14 +5,15 @@ import { supabase } from '../lib/supabase';
 export default function Nav() {
   const [p, setP] = useState(null);
   useEffect(() => {
-    const load = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return setP(null);
-      const { data } = await supabase.from('profiles').select('role,nama').eq('id', user.id).single();
+    const load = async (session) => {
+      if (!session) return setP(null);
+      const { data } = await supabase.from('profiles').select('role,nama').eq('id', session.user.id).single();
       setP(data);
     };
-    load();
-    const { data: s } = supabase.auth.onAuthStateChange(load);
+    supabase.auth.getSession().then(({ data }) => load(data.session));
+    const { data: s } = supabase.auth.onAuthStateChange((_e, session) => {
+      setTimeout(() => load(session), 0);
+    });
     return () => s.subscription.unsubscribe();
   }, []);
   return (
@@ -22,4 +23,4 @@ export default function Nav() {
         {p ? <Link href="/profil">Profil</Link> : <Link href="/login">Masuk</Link>}
       </nav></div>
   );
-}
+        }
