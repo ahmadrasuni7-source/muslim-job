@@ -8,7 +8,7 @@ export default function Nav() {
     const load = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return setP(null);
-      const { data } = await supabase.from('profiles').select('role,koin').eq('id', user.id).single();
+      const { data } = await supabase.from('profiles').select('role,nama').eq('id', user.id).single();
       setP(data);
     };
     load();
@@ -19,7 +19,7 @@ export default function Nav() {
     <div className="bar"><Link href="/"><b>Muslim Job</b></Link>
       <nav>
         {p?.role === 'yayasan' && <Link href="/pasang">Pasang lowongan</Link>}
-        {p ? <Link href="/dompet">{p.koin} koin</Link> : <Link href="/login">Masuk</Link>}
+        {p ? <Link href="/profil">Profil</Link> : <Link href="/login">Masuk</Link>}
       </nav></div>
   );
 }
