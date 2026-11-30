@@ -16,9 +16,9 @@ export default function Detail() {
   return (<>
     <h2>{j.judul}</h2><div className="mu">{j.yayasan} - {j.daerah}</div>
     <p className="gaji">{j.gaji}</p><b>Persyaratan</b><p style={{ whiteSpace: 'pre-line' }}>{j.syarat}</p>
-    <button onClick={() => pakai('apply')}>Lamar (1 koin)</button>
+    <button onClick={() => pakai('apply')}>Lamar sekarang</button>
     {wa ? <a href={`https://wa.me/${wa}`}><button>Chat WhatsApp: +{wa}</button></a>
-        : <button className="sec" onClick={() => pakai('wa')}>Buka nomor WA (1 koin)</button>}
+        : <button className="sec" onClick={() => pakai('wa')}>Lihat nomor WA</button>}
     {msg && <p className="err">{msg}</p>}
   </>);
 }
