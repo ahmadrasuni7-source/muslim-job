@@ -6,11 +6,12 @@ const KOSONG = { nama: '', pendidikan: '', pesantren: '', keahlian: '', hafalan:
 export default function Profil() {
   const router = useRouter();
   const [role, setRole] = useState(null); const [f, setF] = useState(KOSONG); const [msg, setMsg] = useState('');
-  useEffect(() => {
+    useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return router.push('/login');
-      const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return router.push('/login');
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
+      if (error || !data) return setMsg('Profil tidak ditemukan: ' + (error?.message || 'kosong'));
       setRole(data.role);
       const x = { ...KOSONG }; Object.keys(x).forEach(k => { x[k] = data[k] ?? ''; }); setF(x);
     })();
@@ -26,7 +27,7 @@ export default function Profil() {
       p_domisili: f.domisili, p_wa: wa, p_bio: f.bio });
     setMsg(error ? error.message : 'Profil tersimpan.');
   };
-  if (!role) return <p className="mu">Memuat...</p>;
+  if (!role) return <p className={msg ? 'err' : 'mu'}>{msg || 'Memuat...'}</p>;
   const ustadz = role === 'ustadz';
   return (<>
     <h2>{ustadz ? 'Profil ustadz' : 'Profil yayasan / masjid'}</h2>
