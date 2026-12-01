@@ -18,6 +18,10 @@ export default function LowonganSaya() {
     const { error } = await supabase.rpc('hapus_lowongan', { p_id: id });
     if (error) setMsg(error.message); else muat();
   };
+  const bagikan = (j) => {
+    const t = `Lowongan: ${j.judul} (${j.daerah})\nGaji: ${j.gaji || '-'}\n${window.location.origin}/job/${j.id}`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
+  };
   if (msg && !list) return <p className="err">{msg}</p>;
   if (!list) return <p className="mu">Memuat...</p>;
   return (<>
@@ -40,6 +44,7 @@ export default function LowonganSaya() {
             <Link href={`/pelamar/${j.id}`}><button>Lihat pelamar</button></Link>
             <Link href={`/edit/${j.id}`}><button className="sec">Edit / tutup</button></Link>
           </div>
+          {tayang && <button className="sec" onClick={() => bagikan(j)}>Bagikan ke WhatsApp</button>}
           <button className="sec" onClick={() => hapus(j.id)}>Hapus</button>
         </div>);
     })}
