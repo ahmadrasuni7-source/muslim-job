@@ -19,7 +19,7 @@ export default function Nav() {
   return (
     <div className="bar"><Link href="/"><b>Muslim Job</b></Link>
       <nav>
-        {p?.role === 'yayasan' && <><Link href="/lowongan-saya">Lowongan saya</Link><Link href="/pasang">Pasang</Link></>}
+        {p?.role === 'yayasan' && <><Link href="/lowongan-saya">Lowongan saya</Link><Link href="/pasang">Pasang</Link><Link href="/cari-ustadz">Cari ustadz</Link></>}
         {p ? <Link href="/profil">Profil</Link> : <Link href="/login">Masuk</Link>}
       </nav></div>
   );
