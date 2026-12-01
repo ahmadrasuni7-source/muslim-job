@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase, DAERAH } from '../../lib/supabase';
-const KOSONG = { nama: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '', domisili: '', wa: '', bio: '' };
+const KOSONG = { nama: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '', domisili: '', wa: '', bio: '', tampil: true };
 export default function Profil() {
   const router = useRouter();
   const [role, setRole] = useState(null); const [f, setF] = useState(KOSONG); const [msg, setMsg] = useState('');
@@ -25,6 +25,7 @@ export default function Profil() {
       p_nama: f.nama, p_pendidikan: f.pendidikan, p_pesantren: f.pesantren, p_keahlian: f.keahlian,
       p_hafalan: f.hafalan === '' ? null : Number(f.hafalan), p_pengalaman: f.pengalaman,
       p_domisili: f.domisili, p_wa: wa, p_bio: f.bio });
+    if (!error && role === 'ustadz') await supabase.rpc('atur_tampil', { p_tampil: !!f.tampil });
     setMsg(error ? error.message : 'Profil tersimpan.');
   };
   if (!role) return <p className={msg ? 'err' : 'mu'}>{msg || 'Memuat...'}</p>;
@@ -42,6 +43,7 @@ export default function Profil() {
       <input type="number" min="0" max="30" placeholder="Hafalan Quran (juz)" value={f.hafalan} onChange={s('hafalan')} />
       <input placeholder="Pengalaman mengajar atau mengimami, contoh: 3 tahun" value={f.pengalaman} onChange={s('pengalaman')} /></>}
     <textarea rows={4} placeholder={ustadz ? 'Tentang saya (singkat)' : 'Tentang lembaga (singkat)'} value={f.bio} onChange={s('bio')} />
+    {ustadz && <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 8px' }}><input type="checkbox" style={{ width: 'auto', margin: 0 }} checked={!!f.tampil} onChange={e => setF({ ...f, tampil: e.target.checked })} /> Tampilkan profil saya agar bisa ditemukan yayasan</label>}
     <button onClick={simpan}>Simpan profil</button>
     {msg && <p className={msg === 'Profil tersimpan.' ? 'mu' : 'err'}>{msg}</p>}
     <button className="sec" onClick={async () => { await supabase.auth.signOut(); router.push('/'); }}>Keluar</button>
