@@ -12,3 +12,4 @@ button{width:100%;border:0;border-radius:10px;padding:12px;font:inherit;font-wei
 button.sec{background:var(--pr2);color:var(--pr)}button:disabled{opacity:.5}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.err{color:#c0392b;font-size:14px}
 a button{margin-top:8px}
+.bar{flex-wrap:wrap;gap:6px}.bar nav{flex-wrap:wrap;justify-content:flex-end}
