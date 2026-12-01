@@ -6,7 +6,7 @@ const KOSONG = { nama: '', pendidikan: '', pesantren: '', keahlian: '', hafalan:
 export default function Profil() {
   const router = useRouter();
   const [role, setRole] = useState(null); const [f, setF] = useState(KOSONG); const [msg, setMsg] = useState('');
-    useEffect(() => {
+  useEffect(() => {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return router.push('/login');
