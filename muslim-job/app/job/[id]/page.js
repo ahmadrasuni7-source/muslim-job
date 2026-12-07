@@ -2,15 +2,22 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { supabase } from '../../../lib/supabase';
+import { supabase, aman } from '../../../lib/supabase';
 const ALASAN = ['Lowongan palsu atau penipuan', 'Meminta uang dari pelamar', 'Informasi menyesatkan atau diskriminatif', 'Lainnya'];
 const Bagian = ({ judul, isi }) => isi ? <><b>{judul}</b><p style={{ whiteSpace: 'pre-line', marginTop: 4 }}>{isi}</p></> : null;
 export default function Detail() {
   const { id } = useParams(); const router = useRouter();
   const [j, setJ] = useState(null); const [wa, setWa] = useState(null); const [pesan, setPesan] = useState('');
   const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false);
+  const [tersimpan, setTersimpan] = useState(false);
   const [lapor, setLapor] = useState(false); const [alasan, setAlasan] = useState(ALASAN[0]); const [detail, setDetail] = useState('');
   useEffect(() => { supabase.from('jobs_public').select('*').eq('id', id).single().then(({ data }) => setJ(data || false)); }, [id]);
+  useEffect(() => { supabase.rpc('apakah_tersimpan', { p_job: Number(id) }).then(({ data }) => setTersimpan(!!data)); }, [id]);
+  const simpanLowongan = async () => {
+    const { data, error } = await supabase.rpc('simpan_lowongan_toggle', { p_job: Number(id) });
+    if (error) return tangani(error);
+    setTersimpan(!!data);
+  };
   const tangani = (error) => {
     setMsg(error.message);
     if (error.message.includes('masuk')) router.push('/login');
@@ -50,10 +57,17 @@ export default function Detail() {
     <Bagian judul="Tanggung jawab" isi={j.tanggung_jawab} />
     <Bagian judul="Persyaratan" isi={j.syarat} />
     <Bagian judul="Fasilitas" isi={j.fasilitas} />
+    {(j.jenis_lembaga || j.tentang_lembaga) && <div className="card" style={{ marginTop: 12 }}>
+      <b>Tentang {j.yayasan}</b>
+      <div className="mu">{[j.jenis_lembaga, j.tahun_berdiri && `berdiri ${j.tahun_berdiri}`].filter(Boolean).join(' - ')}</div>
+      {j.tentang_lembaga && <p style={{ margin: '6px 0 0', whiteSpace: 'pre-line' }}>{j.tentang_lembaga}</p>}
+      {aman(j.website) && <p style={{ margin: '6px 0 0' }}><a href={aman(j.website)} target="_blank" rel="noopener noreferrer"><u>Website / media sosial</u></a></p>}
+    </div>}
     {!ok && <textarea rows={3} placeholder="Pesan singkat untuk yayasan (boleh dikosongkan)" value={pesan} onChange={e => setPesan(e.target.value)} />}
     <button onClick={lamar} disabled={ok}>{ok ? 'Sudah dilamar' : 'Lamar sekarang'}</button>
     {wa ? <a href={`https://wa.me/${wa}`}><button>Chat WhatsApp: +{wa}</button></a>
         : <button className="sec" onClick={lihatWa}>Lihat nomor WA</button>}
+    <button className="sec" onClick={simpanLowongan}>{tersimpan ? 'Tersimpan (ketuk untuk hapus)' : 'Simpan lowongan'}</button>
     <button className="sec" onClick={bagikan}>Bagikan ke WhatsApp</button>
     {msg && <p className={ok ? 'mu' : 'err'}>{msg} {msg.includes('profil') && <Link href="/profil"><u>Buka profil</u></Link>}</p>}
     {!lapor ? <p className="mu" style={{ textAlign: 'center', marginTop: 16 }}><a href="#" onClick={e => { e.preventDefault(); setLapor(true); }}><u>Laporkan lowongan ini</u></a></p>
