@@ -9,3 +9,10 @@ export const KONTAK_ADMIN = 'ISI-KONTAK-ADMIN-DI-SINI';
 export const paramLowongan = f => ({ p_judul: f.judul, p_kategori: f.kategori, p_daerah: f.daerah, p_kota: f.kota, p_jenis_kerja: f.jenis_kerja,
   p_jumlah: Number(f.jumlah) || 1, p_gaji: f.gaji, p_tanggung_jawab: f.tanggung_jawab, p_syarat: f.syarat, p_fasilitas: f.fasilitas,
   p_jarak_jauh: !!f.jarak_jauh, p_batas: f.batas_daftar || null, p_wa: f.wa });
+export const KEMAMPUAN = ['Imam', 'Khatib', 'Bilal', 'Mengajar TPA', 'Mengajar tahfiz', 'Mengisi kajian', 'Mengurus masjid'];
+export const JENJANG = ['SMA/sederajat', "Pesantren/Ma'had", 'D3', 'S1', 'S2', 'S3'];
+export const TAHSIN = ['Belum pernah', 'Dasar', 'Menengah', 'Mahir / bersanad'];
+export const BAHASA_ARAB = ['Tidak bisa', 'Dasar', 'Menengah', 'Mahir'];
+export const JENIS_LEMBAGA = ['Masjid', 'Yayasan', 'Pesantren', 'Sekolah Islam', 'TPA / rumah tahfiz', 'Lembaga zakat / wakaf', 'Lembaga dakwah', 'Organisasi sosial', 'Lainnya'];
+export const KETERSEDIAAN = ['Segera', 'Dalam 1 bulan', 'Dalam 3 bulan', 'Fleksibel'];
+export const aman = u => (/^https?:\/\//i.test(u || '') ? u : null);
