@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '../../lib/supabase';
+import { supabase, aman } from '../../lib/supabase';
 const tgl = d => new Date(d).toLocaleDateString('id-ID');
 export default function Admin() {
   const router = useRouter();
@@ -46,8 +46,14 @@ export default function Admin() {
           <div className="mu">{u.email}</div>
           <div className="mu">{u.domisili || 'Domisili kosong'} - WA: {u.wa || 'kosong'} - daftar {tgl(u.created_at)}</div>
           <div style={{ margin: '6px 0' }}><span className="tag">{u.role}</span>{u.verified && <span className="tag">Terverifikasi</span>}</div>
-          <button className="sec" onClick={() => aksi('admin_verifikasi', { p_id: u.id, p_val: !u.verified }, () => muatUsers(q))}>
-            {u.verified ? 'Cabut verifikasi' : 'Verifikasi'}</button>
+          {u.role === 'yayasan' && <div className="mu">{u.jenis_lembaga || 'Jenis kosong'} - {u.alamat || 'alamat kosong'} - status: {u.verif_status}
+            {aman(u.verif_dokumen) && <> - <a href={aman(u.verif_dokumen)} target="_blank" rel="noopener noreferrer"><u>lihat bukti</u></a></>}</div>}
+          {u.role === 'yayasan'
+            ? <div className="row">
+                <button className="sec" onClick={() => aksi('admin_set_verif', { p_id: u.id, p_status: 'terverifikasi', p_catatan: '' }, () => muatUsers(q))}>Setujui</button>
+                <button className="sec" onClick={() => { const c = prompt('Alasan belum disetujui?'); if (c !== null) aksi('admin_set_verif', { p_id: u.id, p_status: 'ditolak', p_catatan: c }, () => muatUsers(q)); }}>Tolak</button></div>
+            : <button className="sec" onClick={() => aksi('admin_verifikasi', { p_id: u.id, p_val: !u.verified }, () => muatUsers(q))}>
+                {u.verified ? 'Cabut verifikasi' : 'Verifikasi'}</button>}
         </div>))}
     </div>}
     {tab === 'lowongan' && <div style={{ marginTop: 12 }}>
