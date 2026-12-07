@@ -1,51 +1,96 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase, DAERAH } from '../../lib/supabase';
-const KOSONG = { nama: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '', domisili: '', wa: '', bio: '', tampil: true };
+import { supabase, DAERAH, KEMAMPUAN, JENJANG, TAHSIN, BAHASA_ARAB, JENIS_KERJA, JENIS_LEMBAGA, KETERSEDIAAN } from '../../lib/supabase';
+const KOSONG = { nama: '', domisili: '', wa: '', bio: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '', jenjang: '', tahun_lulus: '',
+  bahasa_arab: '', tahsin: '', kemampuan: [], pref_jenis: [], pref_lokasi: '', honor_harapan: '', ketersediaan: '', cv_url: '',
+  jenis_lembaga: '', tahun_berdiri: '', alamat: '', website: '', kontak_resmi: '', tampil: true };
+const STATUS_VERIF = { belum: 'Belum diajukan', diperiksa: 'Sedang diperiksa admin', terverifikasi: 'Terverifikasi', ditolak: 'Belum disetujui' };
+const Centang = ({ opsi, nilai, onChange }) => (
+  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', margin: '4px 0 10px' }}>
+    {opsi.map(o => <label key={o} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14 }}>
+      <input type="checkbox" style={{ width: 'auto', margin: 0 }} checked={nilai.includes(o)} onChange={e => onChange(e.target.checked ? [...nilai, o] : nilai.filter(x => x !== o))} />{o}</label>)}
+  </div>);
+const Sel = ({ v, set, ph, opsi }) => <select value={v} onChange={e => set(e.target.value)}><option value="">{ph}</option>{opsi.map(x => <option key={x}>{x}</option>)}</select>;
 export default function Profil() {
   const router = useRouter();
   const [role, setRole] = useState(null); const [f, setF] = useState(KOSONG); const [msg, setMsg] = useState('');
+  const [verif, setVerif] = useState('belum'); const [vcat, setVcat] = useState(''); const [dok, setDok] = useState(''); const [vmsg, setVmsg] = useState('');
   useEffect(() => {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return router.push('/login');
       const { data, error } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
       if (error || !data) return setMsg('Profil tidak ditemukan: ' + (error?.message || 'kosong'));
-      setRole(data.role);
-      const x = { ...KOSONG }; Object.keys(x).forEach(k => { x[k] = data[k] ?? ''; }); setF(x);
+      setRole(data.role); setVerif(data.verif_status || 'belum'); setVcat(data.verif_catatan || ''); setDok(data.verif_dokumen || '');
+      const x = { ...KOSONG }; Object.keys(x).forEach(k => { x[k] = data[k] ?? KOSONG[k]; }); setF(x);
     })();
   }, [router]);
+  const set = k => v => setF({ ...f, [k]: v });
   const s = k => e => setF({ ...f, [k]: e.target.value });
   const simpan = async () => {
     setMsg('');
     if (!f.nama.trim()) return setMsg('Nama wajib diisi.');
-    const wa = f.wa.replace(/\D/g, '').replace(/^0/, '62');
-    const { error } = await supabase.rpc('simpan_profil', {
-      p_nama: f.nama, p_pendidikan: f.pendidikan, p_pesantren: f.pesantren, p_keahlian: f.keahlian,
-      p_hafalan: f.hafalan === '' ? null : Number(f.hafalan), p_pengalaman: f.pengalaman,
-      p_domisili: f.domisili, p_wa: wa, p_bio: f.bio });
+    const { error } = await supabase.rpc('simpan_profil_lengkap', { p: { ...f, wa: f.wa.replace(/\D/g, '').replace(/^0/, '62') } });
     if (!error && role === 'ustadz') await supabase.rpc('atur_tampil', { p_tampil: !!f.tampil });
     setMsg(error ? error.message : 'Profil tersimpan.');
+  };
+  const ajukan = async () => {
+    setVmsg('');
+    const { error } = await supabase.rpc('ajukan_verifikasi', { p_dokumen: dok });
+    if (error) return setVmsg(error.message);
+    setVerif('diperiksa'); setVmsg('Pengajuan terkirim. Admin akan memeriksa.');
   };
   if (!role) return <p className={msg ? 'err' : 'mu'}>{msg || 'Memuat...'}</p>;
   const ustadz = role === 'ustadz';
   return (<>
-    <h2>{ustadz ? 'Profil ustadz' : 'Profil yayasan / masjid'}</h2>
-    <p className="mu">{ustadz ? 'Profil yang lengkap lebih dipercaya yayasan.' : 'Isi data lembaga Anda.'}</p>
-    <input placeholder={ustadz ? 'Nama lengkap' : 'Nama yayasan atau masjid'} value={f.nama} onChange={s('nama')} />
-    <select value={f.domisili} onChange={s('domisili')}><option value="">{ustadz ? 'Domisili (provinsi)' : 'Lokasi (provinsi)'}</option>{DAERAH.map(x => <option key={x}>{x}</option>)}</select>
+    <h2>{ustadz ? 'Profil ustadz' : 'Profil lembaga'}</h2>
+    <p className="mu">{ustadz ? 'Isi sesuai kebutuhan. Kolom boleh dikosongkan, tetapi profil lengkap lebih dipercaya.' : 'Data ini tampil di halaman lowongan Anda.'}</p>
+    <h3>{ustadz ? 'Identitas' : 'Data lembaga'}</h3>
+    <input placeholder={ustadz ? 'Nama lengkap' : 'Nama lembaga'} value={f.nama} onChange={s('nama')} />
+    <Sel v={f.domisili} set={set('domisili')} ph={ustadz ? 'Domisili (provinsi)' : 'Provinsi'} opsi={DAERAH} />
     <input placeholder="Nomor WhatsApp, contoh: 08123456789" value={f.wa} onChange={s('wa')} />
+    {!ustadz && <>
+      <Sel v={f.jenis_lembaga} set={set('jenis_lembaga')} ph="Jenis lembaga" opsi={JENIS_LEMBAGA} />
+      <input type="number" placeholder="Tahun berdiri" value={f.tahun_berdiri} onChange={s('tahun_berdiri')} />
+      <textarea rows={2} placeholder="Alamat lengkap" value={f.alamat} onChange={s('alamat')} />
+      <input placeholder="Email atau telepon resmi" value={f.kontak_resmi} onChange={s('kontak_resmi')} />
+      <input placeholder="Website atau media sosial (https://...)" value={f.website} onChange={s('website')} /></>}
     {ustadz && <>
-      <input placeholder="Pendidikan terakhir, contoh: S1 PAI UIN Bandung" value={f.pendidikan} onChange={s('pendidikan')} />
+      <h3>Pendidikan</h3>
+      <div className="row"><Sel v={f.jenjang} set={set('jenjang')} ph="Jenjang" opsi={JENJANG} />
+        <input type="number" placeholder="Tahun lulus" value={f.tahun_lulus} onChange={s('tahun_lulus')} /></div>
+      <input placeholder="Institusi dan jurusan, contoh: UIN Bandung, PAI" value={f.pendidikan} onChange={s('pendidikan')} />
       <input placeholder="Pesantren / sanad, contoh: Pondok Gontor" value={f.pesantren} onChange={s('pesantren')} />
-      <textarea rows={3} placeholder="Keahlian, contoh: bahasa Arab, tahfiz, imam rawatib, khatib" value={f.keahlian} onChange={s('keahlian')} />
-      <input type="number" min="0" max="30" placeholder="Hafalan Quran (juz)" value={f.hafalan} onChange={s('hafalan')} />
-      <input placeholder="Pengalaman mengajar atau mengimami, contoh: 3 tahun" value={f.pengalaman} onChange={s('pengalaman')} /></>}
-    <textarea rows={4} placeholder={ustadz ? 'Tentang saya (singkat)' : 'Tentang lembaga (singkat)'} value={f.bio} onChange={s('bio')} />
-    {ustadz && <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 8px' }}><input type="checkbox" style={{ width: 'auto', margin: 0 }} checked={!!f.tampil} onChange={e => setF({ ...f, tampil: e.target.checked })} /> Tampilkan profil saya agar bisa ditemukan yayasan</label>}
+      <h3>Keahlian Islami</h3>
+      <Centang opsi={KEMAMPUAN} nilai={f.kemampuan} onChange={set('kemampuan')} />
+      <div className="row"><Sel v={f.tahsin} set={set('tahsin')} ph="Tahsin / tajwid" opsi={TAHSIN} />
+        <Sel v={f.bahasa_arab} set={set('bahasa_arab')} ph="Bahasa Arab" opsi={BAHASA_ARAB} /></div>
+      <input type="number" min="0" max="30" placeholder="Hafalan Quran (juz), boleh kosong" value={f.hafalan} onChange={s('hafalan')} />
+      <textarea rows={2} placeholder="Keahlian lain" value={f.keahlian} onChange={s('keahlian')} />
+      <h3>Pengalaman</h3>
+      <textarea rows={3} placeholder="Pengalaman mengajar, mengimami, atau mengabdi" value={f.pengalaman} onChange={s('pengalaman')} />
+      <input placeholder="Tautan CV atau portofolio (Google Drive, https://...)" value={f.cv_url} onChange={s('cv_url')} />
+      <h3>Preferensi kerja</h3>
+      <Centang opsi={JENIS_KERJA} nilai={f.pref_jenis} onChange={set('pref_jenis')} />
+      <div className="row"><Sel v={f.ketersediaan} set={set('ketersediaan')} ph="Ketersediaan" opsi={KETERSEDIAAN} />
+        <input placeholder="Harapan honor" value={f.honor_harapan} onChange={s('honor_harapan')} /></div></>}
+    <h3>{ustadz ? 'Tentang saya' : 'Tentang lembaga'}</h3>
+    <textarea rows={4} placeholder={ustadz ? 'Ringkasan diri dan tujuan kerja' : 'Kegiatan dan profil singkat lembaga'} value={f.bio} onChange={s('bio')} />
+    {ustadz && <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 8px' }}>
+      <input type="checkbox" style={{ width: 'auto', margin: 0 }} checked={!!f.tampil} onChange={e => setF({ ...f, tampil: e.target.checked })} /> Tampilkan profil saya agar bisa ditemukan yayasan</label>}
     <button onClick={simpan}>Simpan profil</button>
     {msg && <p className={msg === 'Profil tersimpan.' ? 'mu' : 'err'}>{msg}</p>}
+    {!ustadz && <div className="card" style={{ marginTop: 14 }}>
+      <b>Verifikasi lembaga</b>
+      <p style={{ margin: '4px 0' }}><span className="tag">{STATUS_VERIF[verif]}</span></p>
+      {verif === 'ditolak' && vcat && <p className="err">Catatan admin: {vcat}</p>}
+      {verif !== 'terverifikasi' && <>
+        <p className="mu">Simpan profil dulu (nama, alamat, WA). Lalu tempel tautan bukti, misalnya foto papan nama atau SK di Google Drive (bagikan sebagai Siapa saja yang memiliki tautan).</p>
+        <input placeholder="Tautan bukti (https://...)" value={dok} onChange={e => setDok(e.target.value)} />
+        <button className="sec" onClick={ajukan} disabled={verif === 'diperiksa'}>{verif === 'diperiksa' ? 'Menunggu pemeriksaan' : 'Ajukan verifikasi'}</button></>}
+      {vmsg && <p className={vmsg.startsWith('Pengajuan') ? 'mu' : 'err'}>{vmsg}</p>}
+    </div>}
     <button className="sec" onClick={async () => { await supabase.auth.signOut(); router.push('/'); }}>Keluar</button>
   </>);
 }
