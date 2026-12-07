@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
@@ -26,6 +27,7 @@ export default function Login() {
     <input type="password" placeholder="Kata sandi (min. 6 karakter)" value={pw} onChange={e => setPw(e.target.value)} />
     <button onClick={kirim}>{daftar ? 'Daftar gratis' : 'Masuk'}</button>
     <button className="sec" onClick={() => setDaftar(!daftar)}>{daftar ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'}</button>
+    {daftar && <p className="mu">Dengan mendaftar, Anda menyetujui <Link href="/syarat"><u>Syarat Penggunaan</u></Link> dan <Link href="/privasi"><u>Kebijakan Privasi</u></Link>.</p>}
     {msg && <p className="err">{msg}</p>}
   </>);
 }
