@@ -1,26 +1,42 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { supabase, DAERAH, KATEGORI, JENIS_KERJA } from '../lib/supabase';
+import { supabase, DAERAH, KATEGORI, JENIS_KERJA, FASILITAS, GAJI_OPSI } from '../lib/supabase';
+const AWAL = { daerah: '', kategori: '', jenis: '', gaji: '', fasilitas: '', jauh: false, verif: false };
+const Pilih = ({ v, set, ph, opsi }) => (
+  <select value={v} onChange={e => set(e.target.value)}>
+    <option value="">{ph}</option>
+    {opsi.map(o => Array.isArray(o) ? <option key={o[0]} value={o[0]}>{o[1]}</option> : <option key={o}>{o}</option>)}
+  </select>);
 export default function Beranda() {
-  const [q, setQ] = useState(''); const [d, setD] = useState(''); const [k, setK] = useState(''); const [jk, setJk] = useState('');
-  const [list, setList] = useState(null);
+  const [q, setQ] = useState(''); const [f, setF] = useState(AWAL); const [list, setList] = useState(null);
+  const set = k => v => setF({ ...f, [k]: v });
+  const aktif = JSON.stringify(f) !== JSON.stringify(AWAL);
   useEffect(() => {
     let r = supabase.from('jobs_public').select('*').order('created_at', { ascending: false }).limit(50);
-    if (d) r = r.eq('daerah', d);
-    if (k) r = r.eq('kategori', k);
-    if (jk) r = r.eq('jenis_kerja', jk);
+    if (f.daerah) r = r.eq('daerah', f.daerah);
+    if (f.kategori) r = r.eq('kategori', f.kategori);
+    if (f.jenis) r = r.eq('jenis_kerja', f.jenis);
+    if (f.gaji) r = r.gte('gaji_atas', Number(f.gaji));
+    if (f.fasilitas) r = r.contains('fasilitas_tag', [f.fasilitas]);
+    if (f.jauh) r = r.eq('jarak_jauh', true);
+    if (f.verif) r = r.eq('verified', true);
     if (q) r = r.or(`judul.ilike.%${q}%,kota.ilike.%${q}%`);
     r.then(({ data }) => setList(data || []));
-  }, [q, d, k, jk]);
+  }, [q, f]);
   return (<>
     <h2>Temukan lowongan untuk ustadz</h2>
     <input placeholder="Cari judul atau kota" value={q} onChange={e => setQ(e.target.value)} />
-    <div className="row">
-      <select value={d} onChange={e => setD(e.target.value)}><option value="">Semua daerah</option>{DAERAH.map(x => <option key={x}>{x}</option>)}</select>
-      <select value={k} onChange={e => setK(e.target.value)}><option value="">Semua kategori</option>{KATEGORI.map(x => <option key={x}>{x}</option>)}</select>
+    <div className="chips">
+      <Pilih v={f.daerah} set={set('daerah')} ph="Daerah" opsi={DAERAH} />
+      <Pilih v={f.kategori} set={set('kategori')} ph="Kategori" opsi={KATEGORI} />
+      <Pilih v={f.jenis} set={set('jenis')} ph="Jenis kerja" opsi={JENIS_KERJA} />
+      <Pilih v={f.gaji} set={set('gaji')} ph="Gaji" opsi={GAJI_OPSI} />
+      <Pilih v={f.fasilitas} set={set('fasilitas')} ph="Fasilitas" opsi={FASILITAS} />
+      <button className={`chip${f.jauh ? ' on' : ''}`} onClick={() => set('jauh')(!f.jauh)}>Jarak jauh</button>
+      <button className={`chip${f.verif ? ' on' : ''}`} onClick={() => set('verif')(!f.verif)}>Terverifikasi</button>
+      {aktif && <button className="chip" onClick={() => setF(AWAL)}>Hapus filter</button>}
     </div>
-    <select value={jk} onChange={e => setJk(e.target.value)}><option value="">Semua jenis kerja</option>{JENIS_KERJA.map(x => <option key={x}>{x}</option>)}</select>
     {list === null && <p className="mu">Memuat...</p>}
     {list?.length === 0 && <p className="mu">Belum ada lowongan yang cocok. Coba ubah filter.</p>}
     {list?.map(j => (
@@ -29,6 +45,7 @@ export default function Beranda() {
         <div className="gaji">{j.gaji}</div>
         <span className="tag">{j.kategori}</span>{j.jenis_kerja && <span className="tag">{j.jenis_kerja}</span>}
         {j.jarak_jauh && <span className="tag">Jarak jauh</span>}{j.verified && <span className="tag">Terverifikasi</span>}
+        {j.fasilitas_tag?.slice(0, 3).map(t => <span key={t} className="tag">{t}</span>)}
       </Link>))}
   </>);
 }
