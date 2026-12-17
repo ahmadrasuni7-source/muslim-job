@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { supabase, aman } from '../../../lib/supabase';
+import { supabase, aman, urlPoster, linkLamar } from '../../../lib/supabase';
 import Sosmed from '../../../components/Sosmed';
 const ALASAN = ['Lowongan palsu atau penipuan', 'Meminta uang dari pelamar', 'Informasi menyesatkan atau diskriminatif', 'Lainnya'];
 const Bagian = ({ judul, isi }) => isi ? <><b>{judul}</b><p style={{ whiteSpace: 'pre-line', marginTop: 4 }}>{isi}</p></> : null;
@@ -10,9 +10,12 @@ export default function Detail() {
   const { id } = useParams(); const router = useRouter();
   const [j, setJ] = useState(null); const [wa, setWa] = useState(null); const [pesan, setPesan] = useState('');
   const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false);
-  const [tersimpan, setTersimpan] = useState(false);
+  const [tersimpan, setTersimpan] = useState(false); const [lain, setLain] = useState([]);
   const [lapor, setLapor] = useState(false); const [alasan, setAlasan] = useState(ALASAN[0]); const [detail, setDetail] = useState('');
-  useEffect(() => { supabase.from('jobs_public').select('*').eq('id', id).single().then(({ data }) => setJ(data || false)); }, [id]);
+  useEffect(() => { supabase.from('jobs_public').select('*').eq('id', id).single().then(({ data }) => {
+    setJ(data || false);
+    if (data) supabase.from('jobs_public').select('id,judul,daerah,gaji').eq('lembaga_id', data.lembaga_id).neq('id', data.id).limit(5).then(({ data: d }) => setLain(d || []));
+  }); }, [id]);
   useEffect(() => { supabase.rpc('apakah_tersimpan', { p_job: Number(id) }).then(({ data }) => setTersimpan(!!data)); }, [id]);
   const simpanLowongan = async () => {
     const { data, error } = await supabase.rpc('simpan_lowongan_toggle', { p_job: Number(id) });
@@ -54,10 +57,13 @@ export default function Detail() {
       {j.jumlah > 1 && <span className="tag">{j.jumlah} posisi</span>}{j.jarak_jauh && <span className="tag">Jarak jauh</span>}{j.fasilitas_tag?.map(t => <span key={t} className="tag">{t}</span>)}
       {j.verified ? <span className="tag">Terverifikasi</span> : <span className="tag" style={{ opacity: .6 }}>Belum verifikasi</span>}</div>
     <p className="gaji">{j.gaji}</p>
+    {j.poster_path && <a href={urlPoster(j.poster_path)} target="_blank" rel="noopener noreferrer"><img src={urlPoster(j.poster_path)} alt="Poster lowongan" loading="lazy" style={{ width: '100%', borderRadius: 12, margin: '8px 0' }} /></a>}
     {j.batas_daftar && <p className="mu">Batas pendaftaran: {new Date(j.batas_daftar).toLocaleDateString('id-ID')}</p>}
     <Bagian judul="Tanggung jawab" isi={j.tanggung_jawab} />
     <Bagian judul="Persyaratan" isi={j.syarat} />
     <Bagian judul="Fasilitas" isi={j.fasilitas} />
+    {linkLamar(j.link_daftar) && <div className="card" style={{ marginTop: 12 }}><b>Cara melamar lain</b>
+      <p style={{ margin: '4px 0 0' }}><a href={linkLamar(j.link_daftar)} target="_blank" rel="noopener noreferrer"><u>{j.link_daftar}</u></a></p></div>}
     {(j.jenis_lembaga || j.tentang_lembaga || Object.values(j.sosmed_lembaga || {}).some(Boolean)) && <div className="card" style={{ marginTop: 12 }}>
       <b>Tentang {j.yayasan}</b>
       <div className="mu">{[j.jenis_lembaga, j.tahun_berdiri && `berdiri ${j.tahun_berdiri}`].filter(Boolean).join(' - ')}</div>
@@ -72,6 +78,8 @@ export default function Detail() {
     <button className="sec" onClick={simpanLowongan}>{tersimpan ? 'Tersimpan (ketuk untuk hapus)' : 'Simpan lowongan'}</button>
     <button className="sec" onClick={bagikan}>Bagikan ke WhatsApp</button>
     {msg && <p className={ok ? 'mu' : 'err'}>{msg} {msg.includes('profil') && <Link href="/profil"><u>Buka profil</u></Link>}</p>}
+    {lain.length > 0 && <><h3 style={{ marginTop: 20 }}>Lowongan lain dari {j.yayasan}</h3>
+      {lain.map(x => <Link key={x.id} href={`/job/${x.id}`} className="card"><b>{x.judul}</b><div className="mu">{x.daerah}</div><div className="gaji">{x.gaji}</div></Link>)}</>}
     {!lapor ? <p className="mu" style={{ textAlign: 'center', marginTop: 16 }}><a href="#" onClick={e => { e.preventDefault(); setLapor(true); }}><u>Laporkan lowongan ini</u></a></p>
       : <div className="card" style={{ marginTop: 16 }}>
           <b>Laporkan lowongan</b>
