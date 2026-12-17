@@ -13,6 +13,10 @@ export default function LowonganSaya() {
     setList(data || []);
   };
   useEffect(() => { muat(); }, []);
+  const duplikat = async (id) => {
+    const { data, error } = await supabase.rpc('duplikat_lowongan', { p_id: id });
+    if (error) setMsg(error.message); else router.push(`/edit/${data}`);
+  };
   const hapus = async (id) => {
     if (!confirm('Hapus lowongan ini beserta data pelamarnya?')) return;
     const { error } = await supabase.rpc('hapus_lowongan', { p_id: id });
@@ -45,6 +49,7 @@ export default function LowonganSaya() {
             <Link href={`/edit/${j.id}`}><button className="sec">Edit / tutup</button></Link>
           </div>
           {tayang && <button className="sec" onClick={() => bagikan(j)}>Bagikan ke WhatsApp</button>}
+          <button className="sec" onClick={() => duplikat(j.id)}>Duplikat lowongan</button>
           <button className="sec" onClick={() => hapus(j.id)}>Hapus</button>
         </div>);
     })}
