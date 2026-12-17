@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase, aman } from '../../../lib/supabase';
+import Sosmed from '../../../components/Sosmed';
 const ALASAN = ['Lowongan palsu atau penipuan', 'Meminta uang dari pelamar', 'Informasi menyesatkan atau diskriminatif', 'Lainnya'];
 const Bagian = ({ judul, isi }) => isi ? <><b>{judul}</b><p style={{ whiteSpace: 'pre-line', marginTop: 4 }}>{isi}</p></> : null;
 export default function Detail() {
@@ -50,18 +51,19 @@ export default function Detail() {
     <div className="mu">{j.yayasan} - {[j.kota, j.daerah].filter(Boolean).join(', ')}</div>
     <div style={{ margin: '8px 0' }}>
       <span className="tag">{j.kategori}</span>{j.jenis_kerja && <span className="tag">{j.jenis_kerja}</span>}
-      {j.jumlah > 1 && <span className="tag">{j.jumlah} posisi</span>}{j.jarak_jauh && <span className="tag">Jarak jauh</span>}
+      {j.jumlah > 1 && <span className="tag">{j.jumlah} posisi</span>}{j.jarak_jauh && <span className="tag">Jarak jauh</span>}{j.fasilitas_tag?.map(t => <span key={t} className="tag">{t}</span>)}
       {j.verified ? <span className="tag">Terverifikasi</span> : <span className="tag" style={{ opacity: .6 }}>Belum verifikasi</span>}</div>
     <p className="gaji">{j.gaji}</p>
     {j.batas_daftar && <p className="mu">Batas pendaftaran: {new Date(j.batas_daftar).toLocaleDateString('id-ID')}</p>}
     <Bagian judul="Tanggung jawab" isi={j.tanggung_jawab} />
     <Bagian judul="Persyaratan" isi={j.syarat} />
     <Bagian judul="Fasilitas" isi={j.fasilitas} />
-    {(j.jenis_lembaga || j.tentang_lembaga) && <div className="card" style={{ marginTop: 12 }}>
+    {(j.jenis_lembaga || j.tentang_lembaga || Object.values(j.sosmed_lembaga || {}).some(Boolean)) && <div className="card" style={{ marginTop: 12 }}>
       <b>Tentang {j.yayasan}</b>
       <div className="mu">{[j.jenis_lembaga, j.tahun_berdiri && `berdiri ${j.tahun_berdiri}`].filter(Boolean).join(' - ')}</div>
       {j.tentang_lembaga && <p style={{ margin: '6px 0 0', whiteSpace: 'pre-line' }}>{j.tentang_lembaga}</p>}
-      {aman(j.website) && <p style={{ margin: '6px 0 0' }}><a href={aman(j.website)} target="_blank" rel="noopener noreferrer"><u>Website / media sosial</u></a></p>}
+      {aman(j.website) && <p style={{ margin: '6px 0 0' }}><a href={aman(j.website)} target="_blank" rel="noopener noreferrer"><u>Website</u></a></p>}
+      <Sosmed data={j.sosmed_lembaga} />
     </div>}
     {!ok && <textarea rows={3} placeholder="Pesan singkat untuk yayasan (boleh dikosongkan)" value={pesan} onChange={e => setPesan(e.target.value)} />}
     <button onClick={lamar} disabled={ok}>{ok ? 'Sudah dilamar' : 'Lamar sekarang'}</button>
