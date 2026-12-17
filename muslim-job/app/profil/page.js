@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase, DAERAH, KEMAMPUAN, JENJANG, TAHSIN, BAHASA_ARAB, JENIS_KERJA, JENIS_LEMBAGA, KETERSEDIAAN } from '../../lib/supabase';
+import { supabase, SOSMED, DAERAH, KEMAMPUAN, JENJANG, TAHSIN, BAHASA_ARAB, JENIS_KERJA, JENIS_LEMBAGA, KETERSEDIAAN } from '../../lib/supabase';
 const KOSONG = { nama: '', domisili: '', wa: '', bio: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '', jenjang: '', tahun_lulus: '',
   bahasa_arab: '', tahsin: '', kemampuan: [], pref_jenis: [], pref_lokasi: '', honor_harapan: '', ketersediaan: '', cv_url: '',
-  jenis_lembaga: '', tahun_berdiri: '', alamat: '', website: '', kontak_resmi: '', tampil: true };
+  jenis_lembaga: '', tahun_berdiri: '', alamat: '', website: '', kontak_resmi: '', tampil: true, sosmed: { instagram: '', facebook: '', tiktok: '', youtube: '' } };
 const STATUS_VERIF = { belum: 'Belum diajukan', diperiksa: 'Sedang diperiksa admin', terverifikasi: 'Terverifikasi', ditolak: 'Belum disetujui' };
 const Centang = ({ opsi, nilai, onChange }) => (
   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', margin: '4px 0 10px' }}>
@@ -23,7 +23,7 @@ export default function Profil() {
       const { data, error } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
       if (error || !data) return setMsg('Profil tidak ditemukan: ' + (error?.message || 'kosong'));
       setRole(data.role); setVerif(data.verif_status || 'belum'); setVcat(data.verif_catatan || ''); setDok(data.verif_dokumen || '');
-      const x = { ...KOSONG }; Object.keys(x).forEach(k => { x[k] = data[k] ?? KOSONG[k]; }); setF(x);
+      const x = { ...KOSONG }; Object.keys(x).forEach(k => { x[k] = data[k] ?? KOSONG[k]; }); x.sosmed = { ...KOSONG.sosmed, ...(data.sosmed || {}) }; setF(x);
     })();
   }, [router]);
   const set = k => v => setF({ ...f, [k]: v });
@@ -75,6 +75,9 @@ export default function Profil() {
       <Centang opsi={JENIS_KERJA} nilai={f.pref_jenis} onChange={set('pref_jenis')} />
       <div className="row"><Sel v={f.ketersediaan} set={set('ketersediaan')} ph="Ketersediaan" opsi={KETERSEDIAAN} />
         <input placeholder="Harapan honor" value={f.honor_harapan} onChange={s('honor_harapan')} /></div></>}
+    <h3>Media sosial</h3>
+    <p className="mu">Isi nama akun saja (tanpa https://). Boleh dikosongkan.</p>
+    {SOSMED.map(x => <input key={x.k} placeholder={`${x.n}, contoh: @namaakun`} value={f.sosmed[x.k] || ''} onChange={e => setF({ ...f, sosmed: { ...f.sosmed, [x.k]: e.target.value } })} />)}
     <h3>{ustadz ? 'Tentang saya' : 'Tentang lembaga'}</h3>
     <textarea rows={4} placeholder={ustadz ? 'Ringkasan diri dan tujuan kerja' : 'Kegiatan dan profil singkat lembaga'} value={f.bio} onChange={s('bio')} />
     {ustadz && <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 8px' }}>
