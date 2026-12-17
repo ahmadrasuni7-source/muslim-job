@@ -8,7 +8,7 @@ export const STATUS_LABEL = { Applied: 'Terkirim', Reviewed: 'Ditinjau', Shortli
 export const KONTAK_ADMIN = 'ISI-KONTAK-ADMIN-DI-SINI';
 export const paramLowongan = f => ({ p_judul: f.judul, p_kategori: f.kategori, p_daerah: f.daerah, p_kota: f.kota, p_jenis_kerja: f.jenis_kerja,
   p_jumlah: Number(f.jumlah) || 1, p_gaji: f.gaji, p_tanggung_jawab: f.tanggung_jawab, p_syarat: f.syarat, p_fasilitas: f.fasilitas,
-  p_jarak_jauh: !!f.jarak_jauh, p_gaji_min: f.gaji_min === '' || f.gaji_min == null ? null : Number(f.gaji_min), p_gaji_max: f.gaji_max === '' || f.gaji_max == null ? null : Number(f.gaji_max), p_fasilitas_tag: f.fasilitas_tag || [], p_batas: f.batas_daftar || null, p_wa: f.wa });
+  p_jarak_jauh: !!f.jarak_jauh, p_gaji_min: f.gaji_min === '' || f.gaji_min == null ? null : Number(f.gaji_min), p_gaji_max: f.gaji_max === '' || f.gaji_max == null ? null : Number(f.gaji_max), p_fasilitas_tag: f.fasilitas_tag || [], p_poster: f.poster_path || null, p_link_daftar: f.link_daftar || null, p_batas: f.batas_daftar || null, p_wa: f.wa });
 export const KEMAMPUAN = ['Imam', 'Khatib', 'Bilal', 'Mengajar TPA', 'Mengajar tahfiz', 'Mengisi kajian', 'Mengurus masjid'];
 export const JENJANG = ['SMA/sederajat', "Pesantren/Ma'had", 'D3', 'S1', 'S2', 'S3'];
 export const TAHSIN = ['Belum pernah', 'Dasar', 'Menengah', 'Mahir / bersanad'];
@@ -30,3 +30,5 @@ export const linkSosmed = (k, v) => {
   const s = SOSMED.find(x => x.k === k);
   return s && /^[A-Za-z0-9._-]{1,60}$/.test(h) ? s.u(h) : null;
 };
+export const urlPoster = p => (p ? supabase.storage.from('poster').getPublicUrl(p).data.publicUrl : null);
+export const linkLamar = v => (/^https?:\/\/\S+$/i.test(v || '') ? v : (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v || '') ? `mailto:${v}` : null));
