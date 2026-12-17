@@ -1,13 +1,19 @@
 'use client';
 import { useState } from 'react';
-import { DAERAH, KATEGORI, JENIS_KERJA } from '../lib/supabase';
+import { DAERAH, KATEGORI, JENIS_KERJA, FASILITAS } from '../lib/supabase';
+const rp = n => Number(n).toLocaleString('id-ID');
 export default function FormLowongan({ awal, label, onSubmit, edit }) {
   const [f, setF] = useState(awal); const [msg, setMsg] = useState('');
   const s = k => e => setF({ ...f, [k]: e.target.value });
   const kirim = async () => {
     const wa = f.wa.replace(/\D/g, '').replace(/^0/, '62');
     if (!f.judul.trim() || !wa) return setMsg('Judul dan nomor WA wajib diisi.');
-    const err = await onSubmit({ ...f, wa });
+    const min = f.gaji_min === '' ? null : Number(f.gaji_min);
+    const max = f.gaji_max === '' ? null : Number(f.gaji_max);
+    if (min != null && max != null && max < min) return setMsg('Gaji maksimal tidak boleh lebih kecil dari gaji minimal.');
+    let gaji = f.gaji.trim();
+    if (!gaji && min != null) gaji = `Rp${rp(min)}${max != null && max !== min ? ' - Rp' + rp(max) : ''} per bulan`;
+    const err = await onSubmit({ ...f, wa, gaji });
     if (err) setMsg(err);
   };
   return (<>
@@ -18,12 +24,21 @@ export default function FormLowongan({ awal, label, onSubmit, edit }) {
     <div className="row">
       <select value={f.daerah} onChange={s('daerah')}>{DAERAH.map(x => <option key={x}>{x}</option>)}</select>
       <input placeholder="Kota / kabupaten" value={f.kota} onChange={s('kota')} /></div>
+    <input type="number" min="1" placeholder="Jumlah dibutuhkan" value={f.jumlah} onChange={s('jumlah')} />
+    <label className="mu">Gaji / honor per bulan (Rp), dipakai untuk filter pencarian</label>
     <div className="row">
-      <input type="number" min="1" placeholder="Jumlah dibutuhkan" value={f.jumlah} onChange={s('jumlah')} />
-      <input placeholder="Gaji/honor, contoh: Rp3.000.000/bulan" value={f.gaji} onChange={s('gaji')} /></div>
+      <input type="number" min="0" placeholder="Minimal, contoh 3000000" value={f.gaji_min} onChange={s('gaji_min')} />
+      <input type="number" min="0" placeholder="Maksimal (boleh kosong)" value={f.gaji_max} onChange={s('gaji_max')} /></div>
+    <input placeholder="Keterangan gaji (opsional), contoh: + THR, naik berkala" value={f.gaji} onChange={s('gaji')} />
     <textarea rows={3} placeholder="Tanggung jawab dan tugas" value={f.tanggung_jawab} onChange={s('tanggung_jawab')} />
     <textarea rows={3} placeholder="Persyaratan (pendidikan, pengalaman, kemampuan)" value={f.syarat} onChange={s('syarat')} />
-    <textarea rows={2} placeholder="Fasilitas (tempat tinggal, makan, transport)" value={f.fasilitas} onChange={s('fasilitas')} />
+    <label className="mu">Fasilitas yang disediakan</label>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', margin: '4px 0 10px' }}>
+      {FASILITAS.map(o => <label key={o} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14 }}>
+        <input type="checkbox" style={{ width: 'auto', margin: 0 }} checked={f.fasilitas_tag.includes(o)}
+          onChange={e => setF({ ...f, fasilitas_tag: e.target.checked ? [...f.fasilitas_tag, o] : f.fasilitas_tag.filter(x => x !== o) })} />{o}</label>)}
+    </div>
+    <textarea rows={2} placeholder="Keterangan fasilitas lain (opsional)" value={f.fasilitas} onChange={s('fasilitas')} />
     <label className="mu">Batas pendaftaran (boleh dikosongkan)</label>
     <input type="date" value={f.batas_daftar} onChange={s('batas_daftar')} />
     <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 8px' }}>

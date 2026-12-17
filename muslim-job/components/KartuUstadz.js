@@ -1,4 +1,5 @@
 import { aman } from '../lib/supabase';
+import Sosmed from './Sosmed';
 const Baris = ({ n, v }) => v ? <p style={{ margin: '4px 0 0' }}><b>{n}:</b> {v}</p> : null;
 export default function KartuUstadz({ p, children, info }) {
   const pend = [p.jenjang, p.pendidikan, p.tahun_lulus].filter(Boolean).join(' - ');
@@ -20,6 +21,7 @@ export default function KartuUstadz({ p, children, info }) {
       {p.pref_jenis?.length > 0 && <Baris n="Jenis kerja diminati" v={p.pref_jenis.join(', ')} />}
       {cv && <p style={{ margin: '4px 0 0' }}><a href={cv} target="_blank" rel="noopener noreferrer"><u>Lihat CV / portofolio</u></a></p>}
       {p.bio && <p className="mu" style={{ margin: '6px 0 0' }}>{p.bio}</p>}
+      <Sosmed data={p.sosmed} />
       {children}
     </div>);
 }
