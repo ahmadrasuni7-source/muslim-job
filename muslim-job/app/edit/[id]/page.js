@@ -15,7 +15,7 @@ export default function Edit() {
       if (!j) return setMsg(error?.message || 'Lowongan tidak ditemukan.');
       setAwal({ judul: j.judul, kategori: j.kategori, jenis_kerja: j.jenis_kerja || 'Penuh waktu', daerah: j.daerah, kota: j.kota || '',
         jumlah: j.jumlah || 1, gaji: j.gaji || '', tanggung_jawab: j.tanggung_jawab || '', syarat: j.syarat || '', fasilitas: j.fasilitas || '',
-        jarak_jauh: !!j.jarak_jauh, batas_daftar: j.batas_daftar || '', wa: j.wa || '', aktif: j.aktif ? 'ya' : 'tidak' });
+        jarak_jauh: !!j.jarak_jauh, gaji_min: j.gaji_min ?? '', gaji_max: j.gaji_max ?? '', fasilitas_tag: j.fasilitas_tag || [], batas_daftar: j.batas_daftar || '', wa: j.wa || '', aktif: j.aktif ? 'ya' : 'tidak' });
     })();
   }, [id, router]);
   if (!awal) return <p className={msg ? 'err' : 'mu'}>{msg || 'Memuat...'}</p>;
