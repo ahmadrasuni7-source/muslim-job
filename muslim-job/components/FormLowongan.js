@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import UnggahPoster from './UnggahPoster';
 import { DAERAH, KATEGORI, JENIS_KERJA, FASILITAS } from '../lib/supabase';
 const rp = n => Number(n).toLocaleString('id-ID');
 export default function FormLowongan({ awal, label, onSubmit, edit }) {
@@ -43,6 +44,9 @@ export default function FormLowongan({ awal, label, onSubmit, edit }) {
     <input type="date" value={f.batas_daftar} onChange={s('batas_daftar')} />
     <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 8px' }}>
       <input type="checkbox" style={{ width: 'auto', margin: 0 }} checked={!!f.jarak_jauh} onChange={e => setF({ ...f, jarak_jauh: e.target.checked })} /> Bisa dikerjakan jarak jauh</label>
+    <label className="mu">Poster lowongan (opsional, gambar dikecilkan otomatis)</label>
+    <UnggahPoster path={f.poster_path} onChange={v => setF(prev => ({ ...prev, poster_path: v }))} />
+    <input placeholder="Cara melamar lain (opsional): tautan formulir atau email" value={f.link_daftar} onChange={s('link_daftar')} />
     <input placeholder="Nomor WhatsApp, contoh: 08123456789" value={f.wa} onChange={s('wa')} />
     {edit && <select value={f.aktif} onChange={s('aktif')}>
       <option value="ya">Tayang (diperpanjang 30 hari)</option>
