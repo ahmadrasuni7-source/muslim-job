@@ -1,97 +1,38 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-
-const NAV_ITEMS = [
-  { href: "/", label: "Beranda" },
-  { href: "/cari-ustadz", label: "Ustadz" },
-  { href: "/tersimpan", label: "Tersimpan" },
-  { href: "/lamaran-saya", label: "Lamaran" },
-  { href: "/notifikasi", label: "Notifikasi" },
-  { href: "/profil", label: "Profil" },
-];
-
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
 export default function Nav() {
-  const pathname = usePathname();
-
-  return (
-    <>
-      {/* Desktop & Tablet Topbar */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--brand-primary)] font-editorial text-lg font-semibold text-white">
-              M
-            </span>
-            <div className="leading-tight">
-              <div className="font-editorial text-base font-semibold text-[var(--text-main)]">
-                Muslim Job
-              </div>
-              <div className="text-[11px] text-[var(--text-muted)]">
-                rahmatan.id
-              </div>
-            </div>
-          </Link>
-
-          <nav className="hidden items-center gap-1 md:flex">
-            {NAV_ITEMS.map((item) => {
-              const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                    active
-                      ? "bg-[var(--brand-soft)] text-[var(--brand-primary)]"
-                      : "text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-main)]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href="/pasang"
-              className="rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-sm font-medium text-white transition hover:bg-[var(--brand-hover)]"
-            >
-              Pasang Lowongan
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile Bottom Navigation */}
-      <nav
-        aria-label="Navigasi bawah"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--border-hairline)] bg-white/95 py-2 backdrop-blur-md md:hidden"
-      >
-        {NAV_ITEMS.filter((i) => i.href !== "/cari-ustadz").map((item) => {
-          const active =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`rounded-lg px-2 py-1 text-[11px] font-medium ${
-                active
-                  ? "text-[var(--brand-primary)]"
-                  : "text-[var(--text-muted)]"
-              }`}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-    </>
-  );
+  const [p, setP] = useState(null); const [n, setN] = useState(0);
+  useEffect(() => {
+    const load = async (session) => {
+      if (!session) { setP(null); return setN(0); }
+      const { data } = await supabase.from('profiles').select('role,nama,is_admin').eq('id', session.user.id).single();
+      setP(data);
+      const { data: c } = await supabase.rpc('jumlah_notifikasi');
+      setN(Number(c) || 0);
+    };
+    supabase.auth.getSession().then(({ data }) => load(data.session));
+    const { data: s } = supabase.auth.onAuthStateChange((_e, session) => { setTimeout(() => load(session), 0); });
+    return () => s.subscription.unsubscribe();
+  }, []);
+  const path = usePathname();
+  const menu = [['/', 'Beranda', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'],
+    ...(p?.role === 'yayasan' ? [['/lowongan-saya', 'Lowongan', 'M5 4h14v17H5zM9 9h6M9 14h6'], ['/pasang', 'Pasang', 'M12 5v14M5 12h14'], ['/cari-ustadz', 'Cari ustadz', 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5']] : []),
+    ...(p?.role === 'ustadz' ? [['/lamaran-saya', 'Lamaran', 'M3 11l18-8-8 18-2-8z'], ['/tersimpan', 'Tersimpan', 'M6 3h12v18l-6-4-6 4z']] : []),
+    p ? ['/profil', 'Profil', 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-8 15-8 16 0'] : ['/login', 'Masuk', 'M10 4h9v16h-9M3 12h11M11 8l4 4-4 4']];
+  return (<>
+    <header className="bar">
+      <Link href="/" className="merek"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h14v14H5z"/><path d="M12 2l10 10-10 10L2 12z"/></svg>Muslim Job</Link>
+      <div className="atas">
+        {p?.is_admin && <Link href="/admin">Admin</Link>}
+        {p && <Link href="/notifikasi">Notifikasi{n > 0 ? ` (${n})` : ''}</Link>}
+      </div>
+    </header>
+    <nav className="tab">{menu.map(([h, label, d]) =>
+      <Link key={h} href={h} className={path === h ? 'on' : ''}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>{label}</Link>)}
+    </nav>
+  </>);
 }
