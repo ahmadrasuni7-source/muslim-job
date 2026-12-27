@@ -1,6 +1,6 @@
 import { Plus_Jakarta_Sans, Fraunces, Amiri } from "next/font/google";
 import "./globals.css";
-import Nav from "@/components/Nav";
+import Nav from "../components/Nav";
 
 const sans = Plus_Jakarta_Sans({
   subsets: ["latin"],
