@@ -1,27 +1,72 @@
-import { aman } from '../lib/supabase';
-import Sosmed from './Sosmed';
-const Baris = ({ n, v }) => v ? <p style={{ margin: '4px 0 0' }}><b>{n}:</b> {v}</p> : null;
-export default function KartuUstadz({ p, children, info }) {
-  const pend = [p.jenjang, p.pendidikan, p.tahun_lulus].filter(Boolean).join(' - ');
-  const cv = aman(p.cv_url);
+import Link from "next/link";
+
+export default function KartuUstadz({ ustadz }) {
+  const {
+    id,
+    nama = "Ustadz / Ustadzah",
+    gelar = "Bidang Dakwah & Kajian",
+    domisili = "Indonesia",
+    spesialisasi = [],
+    verified = false,
+    tersedia = true,
+  } = ustadz || {};
+
   return (
-    <div className="card">
-      <b>{p.nama}</b>
-      <div className="mu">{p.domisili || 'Domisili belum diisi'}{info ? ` - ${info}` : ''}</div>
-      {p.kemampuan?.length > 0 && <div style={{ margin: '8px 0 0' }}>{p.kemampuan.map(k => <span key={k} className="tag">{k}</span>)}</div>}
-      <Baris n="Pendidikan" v={pend} />
-      <Baris n="Pesantren/sanad" v={p.pesantren} />
-      <Baris n="Keahlian" v={p.keahlian} />
-      {p.hafalan != null && <Baris n="Hafalan" v={`${p.hafalan} juz`} />}
-      <Baris n="Tahsin" v={p.tahsin} />
-      <Baris n="Bahasa Arab" v={p.bahasa_arab} />
-      <Baris n="Pengalaman" v={p.pengalaman} />
-      <Baris n="Ketersediaan" v={p.ketersediaan} />
-      <Baris n="Harapan honor" v={p.honor_harapan} />
-      {p.pref_jenis?.length > 0 && <Baris n="Jenis kerja diminati" v={p.pref_jenis.join(', ')} />}
-      {cv && <p style={{ margin: '4px 0 0' }}><a href={cv} target="_blank" rel="noopener noreferrer"><u>Lihat CV / portofolio</u></a></p>}
-      {p.bio && <p className="mu" style={{ margin: '6px 0 0' }}>{p.bio}</p>}
-      <Sosmed data={p.sosmed} />
-      {children}
-    </div>);
+    <article className="flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-white p-5">
+      <div className="space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-editorial text-lg font-semibold text-[var(--text-main)]">
+                {nama}
+              </h3>
+              {verified && (
+                <span className="rounded-md bg-[var(--accent-gold-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-gold)]">
+                  Terverifikasi
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-[var(--text-muted)]">{gelar}</p>
+          </div>
+
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+              tersedia
+                ? "bg-[var(--status-open-bg)] text-[var(--status-open-fg)]"
+                : "bg-[var(--status-review-bg)] text-[var(--status-review-fg)]"
+            }`}
+          >
+            {tersedia ? "Terbuka" : "Jadwal Penuh"}
+          </span>
+        </div>
+
+        <p className="text-xs text-[var(--text-muted)]">Domisili: {domisili}</p>
+
+        {spesialisasi.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {spesialisasi.slice(0, 4).map((item) => (
+              <span
+                key={item}
+                className="rounded-lg bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-main)]"
+              >
+                {item}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-5 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3.5">
+        <span className="text-xs text-[var(--text-muted)]">
+          Undangan kajian & pengajar
+        </span>
+        <Link
+          href={id ? `/cari-ustadz?id=${id}` : "/cari-ustadz"}
+          className="text-sm font-medium text-[var(--brand-primary)] hover:underline"
+        >
+          Lihat profil →
+        </Link>
+      </div>
+    </article>
+  );
 }

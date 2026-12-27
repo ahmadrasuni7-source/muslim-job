@@ -1,29 +1,97 @@
-'use client';
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Beranda" },
+  { href: "/cari-ustadz", label: "Ustadz" },
+  { href: "/tersimpan", label: "Tersimpan" },
+  { href: "/lamaran-saya", label: "Lamaran" },
+  { href: "/notifikasi", label: "Notifikasi" },
+  { href: "/profil", label: "Profil" },
+];
+
 export default function Nav() {
-  const [p, setP] = useState(null); const [n, setN] = useState(0);
-  useEffect(() => {
-    const load = async (session) => {
-      if (!session) { setP(null); return setN(0); }
-      const { data } = await supabase.from('profiles').select('role,nama,is_admin').eq('id', session.user.id).single();
-      setP(data);
-      const { data: c } = await supabase.rpc('jumlah_notifikasi');
-      setN(Number(c) || 0);
-    };
-    supabase.auth.getSession().then(({ data }) => load(data.session));
-    const { data: s } = supabase.auth.onAuthStateChange((_e, session) => { setTimeout(() => load(session), 0); });
-    return () => s.subscription.unsubscribe();
-  }, []);
+  const pathname = usePathname();
+
   return (
-    <div className="bar"><Link href="/"><b>Muslim Job</b></Link>
-      <nav>
-        {p?.role === 'yayasan' && <><Link href="/lowongan-saya">Lowongan saya</Link><Link href="/pasang">Pasang</Link><Link href="/cari-ustadz">Cari ustadz</Link></>}
-        {p?.role === 'ustadz' && <><Link href="/lamaran-saya">Lamaran saya</Link><Link href="/tersimpan">Tersimpan</Link></>}
-        {p?.is_admin && <Link href="/admin">Admin</Link>}
-        {p && <Link href="/notifikasi">Notifikasi{n > 0 ? ` (${n})` : ''}</Link>}
-        {p ? <Link href="/profil">Profil</Link> : <Link href="/login">Masuk</Link>}
-      </nav></div>
+    <>
+      {/* Desktop & Tablet Topbar */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--brand-primary)] font-editorial text-lg font-semibold text-white">
+              M
+            </span>
+            <div className="leading-tight">
+              <div className="font-editorial text-base font-semibold text-[var(--text-main)]">
+                Muslim Job
+              </div>
+              <div className="text-[11px] text-[var(--text-muted)]">
+                rahmatan.id
+              </div>
+            </div>
+          </Link>
+
+          <nav className="hidden items-center gap-1 md:flex">
+            {NAV_ITEMS.map((item) => {
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                    active
+                      ? "bg-[var(--brand-soft)] text-[var(--brand-primary)]"
+                      : "text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/pasang"
+              className="rounded-xl bg-[var(--brand-primary)] px-3.5 py-2 text-sm font-medium text-white transition hover:bg-[var(--brand-hover)]"
+            >
+              Pasang Lowongan
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Navigasi bawah"
+        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--border-hairline)] bg-white/95 py-2 backdrop-blur-md md:hidden"
+      >
+        {NAV_ITEMS.filter((i) => i.href !== "/cari-ustadz").map((item) => {
+          const active =
+            item.href === "/"
+              ? pathname === "/"
+              : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`rounded-lg px-2 py-1 text-[11px] font-medium ${
+                active
+                  ? "text-[var(--brand-primary)]"
+                  : "text-[var(--text-muted)]"
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
   );
 }
