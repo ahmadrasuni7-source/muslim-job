@@ -1,179 +1,56 @@
-import Link from "next/link";
-
-const CATEGORIES = [
-  "Guru & Dosen",
-  "Pesantren & Tahfidz",
-  "Dai & Ustadz",
-  "Admin & Keuangan",
-  "Media & Dakwah",
-  "Amil & Filantropi",
-];
-
-const SAMPLE_JOBS = [
-  {
-    id: "1",
-    title: "Guru Tahfidz & Pembina Asrama",
-    institution: "Pesantren Cahaya Ummah",
-    institutionType: "Pesantren",
-    verified: true,
-    location: "Bandung · Penuh Waktu",
-    compensation: "Rp 4,2 – 5,8 jt",
-    deadline: "15 Jan",
-  },
-  {
-    id: "2",
-    title: "Koordinator Program Zakat & Edukasi",
-    institution: "LAZ Rahmatan Peduli",
-    institutionType: "Yayasan / LAZ",
-    verified: true,
-    location: "Jakarta Selatan · Hybrid",
-    compensation: "Dirahasiakan",
-    deadline: "22 Jan",
-  },
-];
-
-export default function HomePage() {
-  return (
-    <div className="space-y-8">
-      {/* Hero */}
-      <section className="islamic-pattern-subtle rounded-2xl border border-[var(--border-hairline)] p-6 sm:p-10">
-        <div className="max-w-2xl space-y-4">
-          <p className="font-arabic text-xl text-[var(--accent-gold)]">
-            بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ
-          </p>
-          <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[var(--text-main)] sm:text-4xl">
-            Karier bermakna untuk lembaga Islam yang amanah.
-          </h1>
-          <p className="text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
-            Temukan posisi di pesantren, sekolah Islam terpadu, DKM masjid, dan
-            lembaga filantropi terverifikasi—dengan informasi peran dan adab
-            rekrutmen yang jelas.
-          </p>
-
-          {/* Search Bar Terpadu */}
-          <form
-            action="/cari-ustadz"
-            className="mt-4 grid gap-2 rounded-2xl border border-[var(--border-hairline)] bg-white p-2 sm:grid-cols-[1fr_180px_auto]"
-          >
-            <input
-              type="search"
-              name="q"
-              placeholder="Posisi, keahlian, atau nama lembaga..."
-              className="rounded-xl px-3.5 py-2.5 text-sm outline-none placeholder:text-[var(--text-muted)]"
-            />
-            <input
-              type="text"
-              name="kota"
-              placeholder="Kota / Remote"
-              className="rounded-xl border-t border-[var(--border-hairline)] px-3.5 py-2.5 text-sm outline-none sm:border-l sm:border-t-0"
-            />
-            <button
-              type="submit"
-              className="rounded-xl bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-medium text-white hover:bg-[var(--brand-hover)]"
-            >
-              Cari
-            </button>
-          </form>
-
-          {/* Quick Pills */}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {CATEGORIES.map((cat) => (
-              <span
-                key={cat}
-                className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-main)]"
-              >
-                {cat}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Trust Strip */}
-        <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[var(--border-hairline)] pt-5 sm:grid-cols-3">
-          <div>
-            <div className="tabular-nums font-editorial text-xl font-semibold text-[var(--brand-primary)]">
-              120+
-            </div>
-            <div className="text-xs text-[var(--text-muted)]">
-              Lembaga terverifikasi
-            </div>
-          </div>
-          <div>
-            <div className="tabular-nums font-editorial text-xl font-semibold text-[var(--brand-primary)]">
-              45+
-            </div>
-            <div className="text-xs text-[var(--text-muted)]">
-              Lowongan aktif
-            </div>
-          </div>
-          <div className="col-span-2 sm:col-span-1">
-            <div className="text-xs font-medium text-[var(--accent-gold)]">
-              Moderasi & Adab Terjaga
-            </div>
-            <div className="text-xs text-[var(--text-muted)]">
-              Kurasi poster & identitas lembaga
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Daftar Lowongan */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-editorial text-xl font-semibold">
-            Lowongan Terbaru
-          </h2>
-          <Link
-            href="/lowongan-saya"
-            className="text-sm font-medium text-[var(--brand-primary)] hover:underline"
-          >
-            Kelola lowongan →
-          </Link>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          {SAMPLE_JOBS.map((job) => (
-            <Link
-              key={job.id}
-              href={`/job/${job.id}`}
-              className="group rounded-2xl border border-[var(--border-hairline)] bg-white p-5 transition hover:border-[var(--brand-primary)]/40"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-medium text-[var(--text-main)]">
-                      {job.institution}
-                    </span>
-                    <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-[var(--text-muted)]">
-                      {job.institutionType}
-                    </span>
-                    {job.verified && (
-                      <span className="rounded-md bg-[var(--accent-gold-soft)] px-2 py-0.5 font-medium text-[var(--accent-gold)]">
-                        Terverifikasi
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="font-editorial text-lg font-semibold group-hover:text-[var(--brand-primary)]">
-                    {job.title}
-                  </h3>
-                </div>
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-2 text-xs text-[var(--text-muted)]">
-                <span className="rounded-lg bg-[var(--bg-canvas)] px-2.5 py-1">
-                  {job.location}
-                </span>
-                <span className="tabular-nums rounded-lg bg-[var(--bg-canvas)] px-2.5 py-1">
-                  {job.compensation}
-                </span>
-                <span className="tabular-nums rounded-lg bg-[var(--bg-canvas)] px-2.5 py-1">
-                  Tutup {job.deadline}
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+'use client';
+import Link from 'next/link';
+import Angka from '../components/Angka';
+import { useEffect, useState } from 'react';
+import { supabase, DAERAH, KATEGORI, JENIS_KERJA, FASILITAS, GAJI_OPSI } from '../lib/supabase';
+const AWAL = { daerah: '', kategori: '', jenis: '', gaji: '', fasilitas: '', jauh: false, verif: false };
+const Pilih = ({ v, set, ph, opsi }) => (
+  <select value={v} onChange={e => set(e.target.value)}>
+    <option value="">{ph}</option>
+    {opsi.map(o => Array.isArray(o) ? <option key={o[0]} value={o[0]}>{o[1]}</option> : <option key={o}>{o}</option>)}
+  </select>);
+export default function Beranda() {
+  const [q, setQ] = useState(''); const [f, setF] = useState(AWAL); const [list, setList] = useState(null);
+  const set = k => v => setF({ ...f, [k]: v });
+  const aktif = JSON.stringify(f) !== JSON.stringify(AWAL);
+  useEffect(() => {
+    let r = supabase.from('jobs_public').select('*').order('created_at', { ascending: false }).limit(50);
+    if (f.daerah) r = r.eq('daerah', f.daerah);
+    if (f.kategori) r = r.eq('kategori', f.kategori);
+    if (f.jenis) r = r.eq('jenis_kerja', f.jenis);
+    if (f.gaji) r = r.gte('gaji_atas', Number(f.gaji));
+    if (f.fasilitas) r = r.contains('fasilitas_tag', [f.fasilitas]);
+    if (f.jauh) r = r.eq('jarak_jauh', true);
+    if (f.verif) r = r.eq('verified', true);
+    if (q) r = r.or(`judul.ilike.%${q}%,kota.ilike.%${q}%`);
+    r.then(({ data }) => setList(data || []));
+  }, [q, f]);
+  return (<>
+    <section className="hero">
+      <h2>Temukan lowongan untuk ustadz</h2>
+      <p>Imam, marbot, dan pengajar di masjid serta yayasan</p>
+      <input placeholder="Cari judul atau kota" value={q} onChange={e => setQ(e.target.value)} />
+    </section>
+    <div className="chips">
+      <Pilih v={f.daerah} set={set('daerah')} ph="Daerah" opsi={DAERAH} />
+      <Pilih v={f.kategori} set={set('kategori')} ph="Kategori" opsi={KATEGORI} />
+      <Pilih v={f.jenis} set={set('jenis')} ph="Jenis kerja" opsi={JENIS_KERJA} />
+      <Pilih v={f.gaji} set={set('gaji')} ph="Gaji" opsi={GAJI_OPSI} />
+      <Pilih v={f.fasilitas} set={set('fasilitas')} ph="Fasilitas" opsi={FASILITAS} />
+      <button className={`chip${f.jauh ? ' on' : ''}`} onClick={() => set('jauh')(!f.jauh)}>Jarak jauh</button>
+      <button className={`chip${f.verif ? ' on' : ''}`} onClick={() => set('verif')(!f.verif)}>Terverifikasi</button>
+      {aktif && <button className="chip" onClick={() => setF(AWAL)}>Hapus filter</button>}
     </div>
-  );
+    {list === null && <p className="mu">Memuat...</p>}
+    {list?.length > 0 && <p className="mu"><Angka n={list.length} /> lowongan ditampilkan</p>}
+    {list?.length === 0 && <p className="mu">Belum ada lowongan yang cocok. Coba ubah filter.</p>}
+    {list?.map(j => (
+      <Link key={j.id} href={`/job/${j.id}`} className="card">
+        <b>{j.judul}</b><div className="mu">{j.yayasan} - {[j.kota, j.daerah].filter(Boolean).join(', ')}</div>
+        <div className="gaji">{j.gaji}</div>
+        <span className="tag">{j.kategori}</span>{j.jenis_kerja && <span className="tag">{j.jenis_kerja}</span>}
+        {j.jarak_jauh && <span className="tag">Jarak jauh</span>}{j.verified && <span className="tag">Terverifikasi</span>}
+        {j.fasilitas_tag?.slice(0, 3).map(t => <span key={t} className="tag">{t}</span>)}
+      </Link>))}
+  </>);
 }
