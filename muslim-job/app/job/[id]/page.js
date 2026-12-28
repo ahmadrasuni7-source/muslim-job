@@ -6,11 +6,12 @@ import { supabase, aman, urlPoster, linkLamar, hitungUmur, tglRelatif, pesanLama
 import Sosmed from '../../../components/Sosmed';
 import PilihWa from '../../../components/PilihWa';
 import TombolMorph from '../../../components/TombolMorph';
+import useAjakInfaq from '../../../components/useAjakInfaq';
 import { Bagikan, Simpan } from '../../../components/Ikon';
 const ALASAN = ['Lowongan palsu atau penipuan', 'Meminta uang dari pelamar', 'Informasi menyesatkan atau diskriminatif', 'Lainnya'];
 const Bagian = ({ judul, isi }) => isi ? <><b>{judul}</b><p style={{ whiteSpace: 'pre-line', marginTop: 4 }}>{isi}</p></> : null;
 export default function Detail() {
-  const { id } = useParams(); const router = useRouter();
+  const { id } = useParams(); const router = useRouter(); const ajak = useAjakInfaq('Tutup dan lanjut melamar');
   const [j, setJ] = useState(null); const [me, setMe] = useState(null); const [lain, setLain] = useState([]);
   const [tersimpan, setTersimpan] = useState(false); const [pop, setPop] = useState(0);
   const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false); const [sibuk, setSibuk] = useState(false); const [st, setSt] = useState('diam'); const [pilih, setPilih] = useState(null);
@@ -39,6 +40,7 @@ export default function Detail() {
   const lamar = async () => {
     setMsg('');
     if (!me) return router.push('/login');
+    await ajak.tanya();
     setSibuk(true); setSt('proses');
     const { error } = await supabase.rpc('lamar', { p_job: Number(id), p_pesan: '' });
     if (error && !error.message.includes('sudah melamar')) { setSibuk(false); setSt('diam'); return tangani(error); }
@@ -98,6 +100,7 @@ export default function Detail() {
     {!yayasan && <TombolMorph status={st} onClick={lamar}>Lamar sekarang</TombolMorph>}
     {!yayasan && <p className="mu" style={{ margin: '6px 0 0' }}>Anda akan diarahkan ke WhatsApp dengan pesan perkenalan yang sopan.</p>}
     {pilih && <PilihWa nomor={pilih.nomor} pesan={pilih.pesan} />}
+    {ajak.sheet}
     {msg && <p className={ok ? 'mu' : 'err'}>{msg} {msg.includes('profil') && <Link href="/profil"><u>Buka profil</u></Link>}</p>}
     {lain.length > 0 && <><h3 style={{ marginTop: 20 }}>Lowongan lain dari {j.yayasan}</h3>
       {lain.map(x => <Link key={x.id} href={`/job/${x.id}`} className="card"><b>{x.judul}</b><div className="mu">{x.daerah}</div><div className="gaji">{x.gaji}</div></Link>)}</>}
