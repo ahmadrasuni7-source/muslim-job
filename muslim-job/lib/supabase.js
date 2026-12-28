@@ -32,3 +32,54 @@ export const linkSosmed = (k, v) => {
 };
 export const urlPoster = p => (p ? supabase.storage.from('poster').getPublicUrl(p).data.publicUrl : null);
 export const linkLamar = v => (/^https?:\/\/\S+$/i.test(v || '') ? v : (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v || '') ? `mailto:${v}` : null));
+export const WILAYAH_ID = { 'Aceh': 11, 'Sumatera Utara': 12, 'Sumatera Barat': 13, 'Riau': 14, 'Jambi': 15, 'Sumatera Selatan': 16, 'Bengkulu': 17, 'Lampung': 18,
+  'Bangka Belitung': 19, 'Kepulauan Riau': 21, 'DKI Jakarta': 31, 'Jawa Barat': 32, 'Jawa Tengah': 33, 'DI Yogyakarta': 34, 'Jawa Timur': 35, 'Banten': 36,
+  'Bali': 51, 'NTB': 52, 'NTT': 53, 'Kalimantan Barat': 61, 'Kalimantan Tengah': 62, 'Kalimantan Selatan': 63, 'Kalimantan Timur': 64, 'Kalimantan Utara': 65,
+  'Sulawesi Utara': 71, 'Sulawesi Tengah': 72, 'Sulawesi Selatan': 73, 'Sulawesi Tenggara': 74, 'Gorontalo': 75, 'Sulawesi Barat': 76,
+  'Maluku': 81, 'Maluku Utara': 82, 'Papua Barat': 91, 'Papua': 94 };
+const judulKata = s => s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+export async function ambilWilayah(jenis, id) {
+  const r = await fetch(`https://emsifa.github.io/api-wilayah-indonesia/api/${jenis}/${id}.json`);
+  if (!r.ok) throw new Error('gagal');
+  return (await r.json()).map(x => ({ id: x.id, nama: judulKata(x.name) }));
+}
+export const hitungUmur = t => {
+  if (!t) return null;
+  const d = new Date(t); const n = new Date();
+  let u = n.getFullYear() - d.getFullYear();
+  if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) u--;
+  return u >= 0 ? u : null;
+};
+export const tglRelatif = t => {
+  const h = Math.floor((Date.now() - new Date(t)) / 86400000);
+  return h <= 0 ? 'Hari ini' : h === 1 ? 'Kemarin' : h < 30 ? `${h} hari lalu` : new Date(t).toLocaleDateString('id-ID');
+};
+export const FILTER_TGL = [['1', '24 jam terakhir'], ['7', '7 hari terakhir'], ['30', '30 hari terakhir']];
+export const nomorWa = n => String(n || '').replace(/\D/g, '').replace(/^0/, '62');
+export const tautanWa = (nomor, pesan) => `https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`;
+export const pesanLamar = ({ nama, umur, domisili, judul, lembaga, link }) =>
+  `Assalamu'alaikum warahmatullahi wabarakatuh.\n\nMohon izin, perkenalkan saya ${nama}${umur ? `, ${umur} tahun` : ''}${domisili ? `, domisili ${domisili}` : ''}. Saya melihat lowongan "${judul}" di ${lembaga} melalui Muslim Job dan berminat untuk melamar.\n\nApakah lowongan tersebut masih tersedia? Profil lengkap saya dapat dilihat di:\n${link}\n\nAtas perhatian dan waktunya, saya ucapkan jazakumullahu khairan.`;
+export const pesanHubungi = ({ nama, lembaga, judul }) =>
+  `Assalamu'alaikum warahmatullahi wabarakatuh.\n\nUstadz/Ustadzah ${nama}, kami dari ${lembaga}. Kami melihat profil Anda di Muslim Job dan tertarik untuk berdiskusi${judul ? ` terkait lowongan "${judul}"` : ' mengenai kebutuhan tenaga di lembaga kami'}. Apakah Anda berkenan?\n\nJazakumullahu khairan.`;
+export async function urlBerkas(bucket, paths) {
+  const ada = [...new Set((paths || []).filter(Boolean))];
+  if (!ada.length) return {};
+  const { data } = await supabase.storage.from(bucket).createSignedUrls(ada, 3600);
+  const m = {};
+  (data || []).forEach(d => { if (d.signedUrl) m[d.path] = d.signedUrl; });
+  return m;
+}
+export async function kecilkanGambar(file, lebarList, maxBytes) {
+  const bmp = await createImageBitmap(file);
+  for (const maxW of lebarList) {
+    const skala = Math.min(1, maxW / bmp.width);
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * skala); c.height = Math.round(bmp.height * skala);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    for (const q of [0.85, 0.7, 0.55, 0.4]) {
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+      if (blob && blob.size <= maxBytes) return blob;
+    }
+  }
+  return null;
+}
