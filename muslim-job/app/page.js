@@ -1,9 +1,8 @@
 'use client';
 import Link from 'next/link';
-import Angka from '../components/Angka';
 import { useEffect, useState } from 'react';
-import { supabase, DAERAH, KATEGORI, JENIS_KERJA, FASILITAS, GAJI_OPSI } from '../lib/supabase';
-const AWAL = { daerah: '', kategori: '', jenis: '', gaji: '', fasilitas: '', jauh: false, verif: false };
+import { supabase, DAERAH, KATEGORI, JENIS_KERJA, FASILITAS, GAJI_OPSI, FILTER_TGL, tglRelatif } from '../lib/supabase';
+const AWAL = { daerah: '', kategori: '', jenis: '', gaji: '', fasilitas: '', tgl: '', jauh: false, verif: false };
 const Pilih = ({ v, set, ph, opsi }) => (
   <select value={v} onChange={e => set(e.target.value)}>
     <option value="">{ph}</option>
@@ -20,37 +19,36 @@ export default function Beranda() {
     if (f.jenis) r = r.eq('jenis_kerja', f.jenis);
     if (f.gaji) r = r.gte('gaji_atas', Number(f.gaji));
     if (f.fasilitas) r = r.contains('fasilitas_tag', [f.fasilitas]);
+    if (f.tgl) r = r.gte('created_at', new Date(Date.now() - Number(f.tgl) * 86400000).toISOString());
     if (f.jauh) r = r.eq('jarak_jauh', true);
     if (f.verif) r = r.eq('verified', true);
     if (q) r = r.or(`judul.ilike.%${q}%,kota.ilike.%${q}%`);
     r.then(({ data }) => setList(data || []));
   }, [q, f]);
   return (<>
-    <section className="hero">
-      <h2>Temukan lowongan untuk ustadz</h2>
-      <p>Imam, marbot, dan pengajar di masjid serta yayasan</p>
-      <input placeholder="Cari judul atau kota" value={q} onChange={e => setQ(e.target.value)} />
-    </section>
+    <h2>Temukan lowongan untuk ustadz</h2>
+    <input placeholder="Cari judul atau kota" value={q} onChange={e => setQ(e.target.value)} />
     <div className="chips">
       <Pilih v={f.daerah} set={set('daerah')} ph="Daerah" opsi={DAERAH} />
       <Pilih v={f.kategori} set={set('kategori')} ph="Kategori" opsi={KATEGORI} />
       <Pilih v={f.jenis} set={set('jenis')} ph="Jenis kerja" opsi={JENIS_KERJA} />
       <Pilih v={f.gaji} set={set('gaji')} ph="Gaji" opsi={GAJI_OPSI} />
       <Pilih v={f.fasilitas} set={set('fasilitas')} ph="Fasilitas" opsi={FASILITAS} />
+      <Pilih v={f.tgl} set={set('tgl')} ph="Tanggal upload" opsi={FILTER_TGL} />
       <button className={`chip${f.jauh ? ' on' : ''}`} onClick={() => set('jauh')(!f.jauh)}>Jarak jauh</button>
       <button className={`chip${f.verif ? ' on' : ''}`} onClick={() => set('verif')(!f.verif)}>Terverifikasi</button>
       {aktif && <button className="chip" onClick={() => setF(AWAL)}>Hapus filter</button>}
     </div>
-    {list === null && <p className="mu">Memuat...</p>}
-    {list?.length > 0 && <p className="mu"><Angka n={list.length} /> lowongan ditampilkan</p>}
+    {list === null && [0, 1, 2].map(i => <div key={i} className="card skel" style={{ height: 104 }} />)}
     {list?.length === 0 && <p className="mu">Belum ada lowongan yang cocok. Coba ubah filter.</p>}
-    {list?.map(j => (
-      <Link key={j.id} href={`/job/${j.id}`} className="card">
+    {list?.map((j, i) => (
+      <Link key={j.id} href={`/job/${j.id}`} className="card masuk" style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}>
         <b>{j.judul}</b><div className="mu">{j.yayasan} - {[j.kota, j.daerah].filter(Boolean).join(', ')}</div>
         <div className="gaji">{j.gaji}</div>
         <span className="tag">{j.kategori}</span>{j.jenis_kerja && <span className="tag">{j.jenis_kerja}</span>}
         {j.jarak_jauh && <span className="tag">Jarak jauh</span>}{j.verified && <span className="tag">Terverifikasi</span>}
         {j.fasilitas_tag?.slice(0, 3).map(t => <span key={t} className="tag">{t}</span>)}
+        <div className="mu" style={{ marginTop: 6 }}>Diunggah {tglRelatif(j.created_at)}</div>
       </Link>))}
   </>);
 }
