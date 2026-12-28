@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { supabase, aman, urlPoster, linkLamar, hitungUmur, tglRelatif, pesanLamar, tautanWa } from '../../../lib/supabase';
 import Sosmed from '../../../components/Sosmed';
 import PilihWa from '../../../components/PilihWa';
+import TombolMorph from '../../../components/TombolMorph';
 import { Bagikan, Simpan } from '../../../components/Ikon';
 const ALASAN = ['Lowongan palsu atau penipuan', 'Meminta uang dari pelamar', 'Informasi menyesatkan atau diskriminatif', 'Lainnya'];
 const Bagian = ({ judul, isi }) => isi ? <><b>{judul}</b><p style={{ whiteSpace: 'pre-line', marginTop: 4 }}>{isi}</p></> : null;
@@ -12,7 +13,7 @@ export default function Detail() {
   const { id } = useParams(); const router = useRouter();
   const [j, setJ] = useState(null); const [me, setMe] = useState(null); const [lain, setLain] = useState([]);
   const [tersimpan, setTersimpan] = useState(false); const [pop, setPop] = useState(0);
-  const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false); const [sibuk, setSibuk] = useState(false); const [pilih, setPilih] = useState(null);
+  const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false); const [sibuk, setSibuk] = useState(false); const [st, setSt] = useState('diam'); const [pilih, setPilih] = useState(null);
   const [lapor, setLapor] = useState(false); const [alasan, setAlasan] = useState(ALASAN[0]); const [detail, setDetail] = useState('');
   useEffect(() => {
     (async () => {
@@ -38,16 +39,17 @@ export default function Detail() {
   const lamar = async () => {
     setMsg('');
     if (!me) return router.push('/login');
-    setSibuk(true);
+    setSibuk(true); setSt('proses');
     const { error } = await supabase.rpc('lamar', { p_job: Number(id), p_pesan: '' });
-    if (error && !error.message.includes('sudah melamar')) { setSibuk(false); return tangani(error); }
+    if (error && !error.message.includes('sudah melamar')) { setSibuk(false); setSt('diam'); return tangani(error); }
     const { data: nomor } = await supabase.rpc('kontak_lowongan', { p_job: Number(id) });
     setSibuk(false);
-    if (!nomor?.length) return setMsg('Lamaran tercatat, tetapi nomor kontak lembaga belum tersedia.');
+    if (!nomor?.length) { setSt('diam'); return setMsg('Lamaran tercatat, tetapi nomor kontak lembaga belum tersedia.'); }
     setOk(true);
     const pesan = pesanLamar({ nama: me.nama, umur: hitungUmur(me.tgl_lahir), domisili: me.domisili, judul: j.judul, lembaga: j.yayasan,
       link: `${window.location.origin}/ustadz/${me.uid}` });
-    if (nomor.length === 1) window.location.href = tautanWa(nomor[0], pesan);
+    setSt('ok');
+    if (nomor.length === 1) setTimeout(() => { window.location.href = tautanWa(nomor[0], pesan); }, 800);
     else setPilih({ nomor, pesan });
   };
   const kirimLapor = async () => {
@@ -93,7 +95,7 @@ export default function Detail() {
       {aman(j.website) && <p style={{ margin: '6px 0 0' }}><a href={aman(j.website)} target="_blank" rel="noopener noreferrer"><u>Website</u></a></p>}
       <Sosmed data={j.sosmed_lembaga} />
     </div>}
-    {!yayasan && <button onClick={lamar} disabled={sibuk} style={{ marginTop: 14 }}>{sibuk ? 'Memproses...' : 'Lamar sekarang'}</button>}
+    {!yayasan && <TombolMorph status={st} onClick={lamar}>Lamar sekarang</TombolMorph>}
     {!yayasan && <p className="mu" style={{ margin: '6px 0 0' }}>Anda akan diarahkan ke WhatsApp dengan pesan perkenalan yang sopan.</p>}
     {pilih && <PilihWa nomor={pilih.nomor} pesan={pilih.pesan} />}
     {msg && <p className={ok ? 'mu' : 'err'}>{msg} {msg.includes('profil') && <Link href="/profil"><u>Buka profil</u></Link>}</p>}
