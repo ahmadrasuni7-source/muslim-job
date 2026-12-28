@@ -5,6 +5,7 @@ import { supabase, SOSMED, DAERAH, KEMAMPUAN, JENJANG, TAHSIN, BAHASA_ARAB, JENI
 import UnggahBerkas from '../../components/UnggahBerkas';
 import PilihWilayah from '../../components/PilihWilayah';
 import NomorLain from '../../components/NomorLain';
+import TombolMorph from '../../components/TombolMorph';
 const KOSONG = { nama: '', domisili: '', kabupaten: '', kecamatan: '', wa: '', wa_lain: [], bio: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '',
   jenjang: '', tahun_lulus: '', bahasa_arab: '', tahsin: '', kemampuan: [], pref_jenis: [], pref_lokasi: '', honor_harapan: '', ketersediaan: '', cv_url: '',
   jenis_lembaga: '', tahun_berdiri: '', alamat: '', maps_url: '', website: '', kontak_resmi: '', tgl_lahir: '', foto_path: '', cv_path: '', tampil: true,
@@ -18,7 +19,7 @@ const Centang = ({ opsi, nilai, onChange }) => (
 const Sel = ({ v, set, ph, opsi }) => <select value={v} onChange={e => set(e.target.value)}><option value="">{ph}</option>{opsi.map(x => <option key={x}>{x}</option>)}</select>;
 export default function Profil() {
   const router = useRouter();
-  const [role, setRole] = useState(null); const [f, setF] = useState(KOSONG); const [msg, setMsg] = useState(''); const [email, setEmail] = useState('');
+  const [role, setRole] = useState(null); const [f, setF] = useState(KOSONG); const [msg, setMsg] = useState(''); const [email, setEmail] = useState(''); const [st, setSt] = useState('diam');
   const [verif, setVerif] = useState('belum'); const [vcat, setVcat] = useState(''); const [dok, setDok] = useState(''); const [vmsg, setVmsg] = useState('');
   useEffect(() => {
     (async () => {
@@ -37,10 +38,12 @@ export default function Profil() {
   const simpan = async () => {
     setMsg('');
     if (!f.nama.trim()) return setMsg('Nama wajib diisi.');
+    setSt('proses');
     const payload = { ...f, wa: nomorWa(f.wa), wa_lain: f.wa_lain.map(nomorWa).filter(Boolean) };
     const { error } = await supabase.rpc('simpan_profil_lengkap', { p: payload });
     if (!error && role === 'ustadz') await supabase.rpc('atur_tampil', { p_tampil: !!f.tampil });
     setMsg(error ? error.message : 'Profil tersimpan.');
+    setSt(error ? 'diam' : 'ok'); setTimeout(() => setSt('diam'), 1800);
   };
   const ajukan = async () => {
     setVmsg('');
@@ -101,7 +104,7 @@ export default function Profil() {
     <textarea rows={4} placeholder={ustadz ? 'Ringkasan diri dan tujuan kerja' : 'Kegiatan dan profil singkat lembaga'} value={f.bio} onChange={s('bio')} />
     {ustadz && <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 8px' }}>
       <input type="checkbox" style={{ width: 'auto', margin: 0 }} checked={!!f.tampil} onChange={e => setF({ ...f, tampil: e.target.checked })} /> Tampilkan profil saya agar bisa ditemukan yayasan</label>}
-    <button onClick={simpan}>Simpan profil</button>
+    <TombolMorph status={st} onClick={simpan}>Simpan profil</TombolMorph>
     {msg && <p className={msg === 'Profil tersimpan.' ? 'mu' : 'err'}>{msg}</p>}
     {!ustadz && <div className="card" style={{ marginTop: 14 }}>
       <b>Verifikasi lembaga</b>
