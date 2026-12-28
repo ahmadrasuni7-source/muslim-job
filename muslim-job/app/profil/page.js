@@ -1,10 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase, SOSMED, DAERAH, KEMAMPUAN, JENJANG, TAHSIN, BAHASA_ARAB, JENIS_KERJA, JENIS_LEMBAGA, KETERSEDIAAN } from '../../lib/supabase';
-const KOSONG = { nama: '', domisili: '', wa: '', bio: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '', jenjang: '', tahun_lulus: '',
-  bahasa_arab: '', tahsin: '', kemampuan: [], pref_jenis: [], pref_lokasi: '', honor_harapan: '', ketersediaan: '', cv_url: '',
-  jenis_lembaga: '', tahun_berdiri: '', alamat: '', website: '', kontak_resmi: '', tampil: true, sosmed: { instagram: '', facebook: '', tiktok: '', youtube: '' } };
+import { supabase, SOSMED, DAERAH, KEMAMPUAN, JENJANG, TAHSIN, BAHASA_ARAB, JENIS_KERJA, JENIS_LEMBAGA, KETERSEDIAAN, hitungUmur, nomorWa } from '../../lib/supabase';
+import UnggahBerkas from '../../components/UnggahBerkas';
+import PilihWilayah from '../../components/PilihWilayah';
+import NomorLain from '../../components/NomorLain';
+const KOSONG = { nama: '', domisili: '', kabupaten: '', kecamatan: '', wa: '', wa_lain: [], bio: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '',
+  jenjang: '', tahun_lulus: '', bahasa_arab: '', tahsin: '', kemampuan: [], pref_jenis: [], pref_lokasi: '', honor_harapan: '', ketersediaan: '', cv_url: '',
+  jenis_lembaga: '', tahun_berdiri: '', alamat: '', maps_url: '', website: '', kontak_resmi: '', tgl_lahir: '', foto_path: '', cv_path: '', tampil: true,
+  sosmed: { instagram: '', facebook: '', tiktok: '', youtube: '' } };
 const STATUS_VERIF = { belum: 'Belum diajukan', diperiksa: 'Sedang diperiksa admin', terverifikasi: 'Terverifikasi', ditolak: 'Belum disetujui' };
 const Centang = ({ opsi, nilai, onChange }) => (
   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', margin: '4px 0 10px' }}>
@@ -14,24 +18,27 @@ const Centang = ({ opsi, nilai, onChange }) => (
 const Sel = ({ v, set, ph, opsi }) => <select value={v} onChange={e => set(e.target.value)}><option value="">{ph}</option>{opsi.map(x => <option key={x}>{x}</option>)}</select>;
 export default function Profil() {
   const router = useRouter();
-  const [role, setRole] = useState(null); const [f, setF] = useState(KOSONG); const [msg, setMsg] = useState('');
+  const [role, setRole] = useState(null); const [f, setF] = useState(KOSONG); const [msg, setMsg] = useState(''); const [email, setEmail] = useState('');
   const [verif, setVerif] = useState('belum'); const [vcat, setVcat] = useState(''); const [dok, setDok] = useState(''); const [vmsg, setVmsg] = useState('');
   useEffect(() => {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return router.push('/login');
+      setEmail(session.user.email || '');
       const { data, error } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
       if (error || !data) return setMsg('Profil tidak ditemukan: ' + (error?.message || 'kosong'));
       setRole(data.role); setVerif(data.verif_status || 'belum'); setVcat(data.verif_catatan || ''); setDok(data.verif_dokumen || '');
-      const x = { ...KOSONG }; Object.keys(x).forEach(k => { x[k] = data[k] ?? KOSONG[k]; }); x.sosmed = { ...KOSONG.sosmed, ...(data.sosmed || {}) }; setF(x);
+      const x = { ...KOSONG }; Object.keys(x).forEach(k => { x[k] = data[k] ?? KOSONG[k]; });
+      x.sosmed = { ...KOSONG.sosmed, ...(data.sosmed || {}) }; x.wa_lain = data.wa_lain || []; setF(x);
     })();
   }, [router]);
-  const set = k => v => setF({ ...f, [k]: v });
+  const set = k => v => setF(prev => ({ ...prev, [k]: v }));
   const s = k => e => setF({ ...f, [k]: e.target.value });
   const simpan = async () => {
     setMsg('');
     if (!f.nama.trim()) return setMsg('Nama wajib diisi.');
-    const { error } = await supabase.rpc('simpan_profil_lengkap', { p: { ...f, wa: f.wa.replace(/\D/g, '').replace(/^0/, '62') } });
+    const payload = { ...f, wa: nomorWa(f.wa), wa_lain: f.wa_lain.map(nomorWa).filter(Boolean) };
+    const { error } = await supabase.rpc('simpan_profil_lengkap', { p: payload });
     if (!error && role === 'ustadz') await supabase.rpc('atur_tampil', { p_tampil: !!f.tampil });
     setMsg(error ? error.message : 'Profil tersimpan.');
   };
@@ -42,20 +49,30 @@ export default function Profil() {
     setVerif('diperiksa'); setVmsg('Pengajuan terkirim. Admin akan memeriksa.');
   };
   if (!role) return <p className={msg ? 'err' : 'mu'}>{msg || 'Memuat...'}</p>;
-  const ustadz = role === 'ustadz';
+  const ustadz = role === 'ustadz'; const umur = hitungUmur(f.tgl_lahir);
+  const wilayah = w => setF(prev => ({ ...prev, domisili: w.provinsi, kabupaten: w.kabupaten, kecamatan: w.kecamatan }));
   return (<>
     <h2>{ustadz ? 'Profil ustadz' : 'Profil lembaga'}</h2>
     <p className="mu">{ustadz ? 'Isi sesuai kebutuhan. Kolom boleh dikosongkan, tetapi profil lengkap lebih dipercaya.' : 'Data ini tampil di halaman lowongan Anda.'}</p>
-    <h3>{ustadz ? 'Identitas' : 'Data lembaga'}</h3>
+    <h3>{ustadz ? 'Foto dan identitas' : 'Logo dan data lembaga'}</h3>
+    <UnggahBerkas jenis="foto" path={f.foto_path} onChange={set('foto_path')} />
     <input placeholder={ustadz ? 'Nama lengkap' : 'Nama lembaga'} value={f.nama} onChange={s('nama')} />
-    <Sel v={f.domisili} set={set('domisili')} ph={ustadz ? 'Domisili (provinsi)' : 'Provinsi'} opsi={DAERAH} />
-    <input placeholder="Nomor WhatsApp, contoh: 08123456789" value={f.wa} onChange={s('wa')} />
+    {ustadz && <>
+      <label className="mu">Tanggal lahir {umur != null && <b>- umur {umur} tahun</b>}</label>
+      <input type="date" max={new Date().toISOString().slice(0, 10)} value={f.tgl_lahir} onChange={s('tgl_lahir')} /></>}
     {!ustadz && <>
       <Sel v={f.jenis_lembaga} set={set('jenis_lembaga')} ph="Jenis lembaga" opsi={JENIS_LEMBAGA} />
-      <input type="number" placeholder="Tahun berdiri" value={f.tahun_berdiri} onChange={s('tahun_berdiri')} />
-      <textarea rows={2} placeholder="Alamat lengkap" value={f.alamat} onChange={s('alamat')} />
-      <input placeholder="Email atau telepon resmi" value={f.kontak_resmi} onChange={s('kontak_resmi')} />
-      <input placeholder="Website atau media sosial (https://...)" value={f.website} onChange={s('website')} /></>}
+      <input type="number" placeholder="Tahun berdiri" value={f.tahun_berdiri} onChange={s('tahun_berdiri')} /></>}
+    <PilihWilayah provinsi={f.domisili} kabupaten={f.kabupaten} kecamatan={f.kecamatan} onChange={wilayah} denganKecamatan={!ustadz} labelProv={ustadz ? 'Domisili (provinsi)' : 'Provinsi'} />
+    {!ustadz && <>
+      <textarea rows={2} placeholder="Alamat lengkap (jalan, RT/RW, desa)" value={f.alamat} onChange={s('alamat')} />
+      <input placeholder="Tautan Google Maps (tempel dari aplikasi Maps)" value={f.maps_url} onChange={s('maps_url')} /></>}
+    <input placeholder="Nomor HP/WhatsApp, contoh: 08123456789" value={f.wa} onChange={s('wa')} />
+    <input value={email} readOnly disabled aria-label="Email akun" title="Email akun" />
+    <NomorLain nilai={f.wa_lain} onChange={set('wa_lain')} />
+    {!ustadz && <>
+      <input placeholder="Email atau telepon resmi lembaga" value={f.kontak_resmi} onChange={s('kontak_resmi')} />
+      <input placeholder="Website (https://...)" value={f.website} onChange={s('website')} /></>}
     {ustadz && <>
       <h3>Pendidikan</h3>
       <div className="row"><Sel v={f.jenjang} set={set('jenjang')} ph="Jenjang" opsi={JENJANG} />
@@ -68,9 +85,11 @@ export default function Profil() {
         <Sel v={f.bahasa_arab} set={set('bahasa_arab')} ph="Bahasa Arab" opsi={BAHASA_ARAB} /></div>
       <input type="number" min="0" max="30" placeholder="Hafalan Quran (juz), boleh kosong" value={f.hafalan} onChange={s('hafalan')} />
       <textarea rows={2} placeholder="Keahlian lain" value={f.keahlian} onChange={s('keahlian')} />
-      <h3>Pengalaman</h3>
+      <h3>Pengalaman dan CV</h3>
       <textarea rows={3} placeholder="Pengalaman mengajar, mengimami, atau mengabdi" value={f.pengalaman} onChange={s('pengalaman')} />
-      <input placeholder="Tautan CV atau portofolio (Google Drive, https://...)" value={f.cv_url} onChange={s('cv_url')} />
+      <label className="mu">CV (PDF) - dapat dilihat yayasan yang Anda lamar</label>
+      <UnggahBerkas jenis="cv" path={f.cv_path} onChange={set('cv_path')} />
+      <input placeholder="Atau tautan CV / portofolio (https://...)" value={f.cv_url} onChange={s('cv_url')} />
       <h3>Preferensi kerja</h3>
       <Centang opsi={JENIS_KERJA} nilai={f.pref_jenis} onChange={set('pref_jenis')} />
       <div className="row"><Sel v={f.ketersediaan} set={set('ketersediaan')} ph="Ketersediaan" opsi={KETERSEDIAAN} />
