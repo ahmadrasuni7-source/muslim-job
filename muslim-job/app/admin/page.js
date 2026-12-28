@@ -1,31 +1,91 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { supabase, paramLowongan } from '../../../lib/supabase';
-import FormLowongan from '../../../components/FormLowongan';
-export default function Edit() {
-  const { id } = useParams(); const router = useRouter();
-  const [awal, setAwal] = useState(null); const [msg, setMsg] = useState('');
+import { useRouter } from 'next/navigation';
+import { supabase, aman, DAERAH, STATUS_LABEL } from '../../lib/supabase';
+const tgl = d => new Date(d).toLocaleDateString('id-ID');
+const TAB = [['ringkas', 'Ringkasan'], ['yayasan', 'Yayasan'], ['ustadz', 'Ustadz'], ['lowongan', 'Lowongan'], ['diterima', 'Diterima'], ['laporan', 'Laporan']];
+export default function Admin() {
+  const router = useRouter();
+  const [ok, setOk] = useState(null); const [tab, setTab] = useState('ringkas'); const [r, setR] = useState(null);
+  const [data, setData] = useState({ yayasan: [], ustadz: [] }); const [jobs, setJobs] = useState([]); const [laporan, setLaporan] = useState([]); const [terima, setTerima] = useState([]);
+  const [q, setQ] = useState(''); const [d, setD] = useState(''); const [msg, setMsg] = useState('');
+  const muatJobs = async () => { const { data: x } = await supabase.rpc('admin_lowongan'); setJobs(x || []); };
+  const muatLaporan = async () => { const { data: x } = await supabase.rpc('admin_laporan'); setLaporan(x || []); };
+  const muatData = async (role) => { const { data: x } = await supabase.rpc('admin_data', { p_role: role, p_daerah: d, p_q: q }); setData(prev => ({ ...prev, [role]: x || [] })); };
   useEffect(() => {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return router.push('/login');
-      const { data, error } = await supabase.rpc('lowongan_saya');
-      const j = (data || []).find(x => String(x.id) === String(id));
-      if (!j) return setMsg(error?.message || 'Lowongan tidak ditemukan.');
-      setAwal({ judul: j.judul, kategori: j.kategori, jenis_kerja: j.jenis_kerja || 'Penuh waktu', daerah: j.daerah, kota: j.kota || '',
-        jumlah: j.jumlah || 1, gaji: j.gaji || '', tanggung_jawab: j.tanggung_jawab || '', syarat: j.syarat || '', fasilitas: j.fasilitas || '',
-        jarak_jauh: !!j.jarak_jauh, gaji_min: j.gaji_min ?? '', gaji_max: j.gaji_max ?? '', fasilitas_tag: j.fasilitas_tag || [], wa_lain: j.wa_lain || [], poster_path: j.poster_path || '', link_daftar: j.link_daftar || '', batas_daftar: j.batas_daftar || '', wa: j.wa || '', aktif: j.aktif ? 'ya' : 'tidak' });
+      const { data: x } = await supabase.rpc('admin_ringkas');
+      if (!x || !x.length) return setOk(false);
+      setR(x[0]); setOk(true); muatJobs(); muatLaporan();
+      supabase.rpc('admin_diterima').then(({ data: t }) => setTerima(t || []));
     })();
-  }, [id, router]);
-  if (!awal) return <p className={msg ? 'err' : 'mu'}>{msg || 'Memuat...'}</p>;
+  }, [router]);
+  useEffect(() => { if (ok && (tab === 'yayasan' || tab === 'ustadz')) muatData(tab); }, [ok, tab, q, d]);
+  const aksi = async (fn, args, after) => { setMsg(''); const { error } = await supabase.rpc(fn, args); if (error) setMsg(error.message); else after(); };
+  if (ok === null) return <div className="card skel" style={{ height: 120 }} />;
+  if (!ok) return <p className="mu">Halaman ini khusus admin.</p>;
+  const stat = [['Ustadz terdaftar', r.ustadz], ['Ustadz profil lengkap', r.ustadz_lengkap], ['Yayasan terdaftar', r.yayasan], ['Lowongan tayang', r.lowongan_aktif], ['Total lamaran', r.lamaran], ['Diterima atau mulai bekerja', terima.length]];
+  const Filter = () => (<>
+    <input placeholder="Cari nama, email, atau kabupaten" value={q} onChange={e => setQ(e.target.value)} />
+    <select value={d} onChange={e => setD(e.target.value)}><option value="">Daerah</option>{DAERAH.map(x => <option key={x}>{x}</option>)}</select></>);
   return (<>
-    <h2>Edit lowongan</h2>
-    <FormLowongan awal={awal} edit label="Simpan perubahan" onSubmit={async f => {
-      const { error } = await supabase.rpc('ubah_lowongan', { ...paramLowongan(f), p_id: Number(id), p_aktif: f.aktif === 'ya' });
-      if (error) return error.message;
-      await supabase.rpc('set_wa_lowongan', { p_id: Number(id), p_wa_lain: f.wa_lain || [] });
-      router.push('/lowongan-saya');
-    }} />
+    <h2>Admin</h2>
+    <div className="chips">{TAB.map(([k, n]) => <button key={k} className={`chip${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>
+      {k === 'laporan' ? `Laporan (${laporan.filter(l => l.status === 'baru').length})` : n}</button>)}</div>
+    {msg && <p className="err">{msg}</p>}
+    {tab === 'ringkas' && stat.map(([n, v]) => <div key={n} className="card masuk"><div className="mu">{n}</div><h2 style={{ margin: 0 }}>{v}</h2></div>)}
+    {tab === 'yayasan' && <><Filter /><p className="mu">{data.yayasan.length} yayasan</p>
+      {data.yayasan.map(u => (
+        <div key={u.id} className="card masuk">
+          <b>{u.nama || '(belum isi nama)'}</b><div className="mu">{u.email}</div>
+          <div className="mu">{u.jenis_lembaga || 'Jenis kosong'} - {[u.kabupaten, u.domisili].filter(Boolean).join(', ') || 'Daerah kosong'}</div>
+          <div className="mu">{u.alamat || 'Alamat kosong'} - WA: {u.wa || 'kosong'} - daftar {tgl(u.created_at)}</div>
+          <div style={{ margin: '6px 0' }}><span className="tag">{u.jumlah_lowongan} lowongan</span><span className="tag">{u.verif_status}</span>
+            {aman(u.verif_dokumen) && <a href={aman(u.verif_dokumen)} target="_blank" rel="noopener noreferrer" className="tag" style={{ textDecoration: 'underline' }}>Lihat bukti</a>}</div>
+          <div className="row">
+            <button className="sec" onClick={() => aksi('admin_set_verif', { p_id: u.id, p_status: 'terverifikasi', p_catatan: '' }, () => muatData('yayasan'))}>Setujui</button>
+            <button className="sec" onClick={() => { const c = prompt('Alasan belum disetujui?'); if (c !== null) aksi('admin_set_verif', { p_id: u.id, p_status: 'ditolak', p_catatan: c }, () => muatData('yayasan')); }}>Tolak</button></div>
+        </div>))}</>}
+    {tab === 'ustadz' && <><Filter /><p className="mu">{data.ustadz.length} ustadz</p>
+      {data.ustadz.map(u => (
+        <div key={u.id} className="card masuk">
+          <b>{u.nama || '(belum isi nama)'}</b><div className="mu">{u.email}</div>
+          <div className="mu">{[u.umur && `${u.umur} tahun`, [u.kabupaten, u.domisili].filter(Boolean).join(', ')].filter(Boolean).join(' - ') || 'Data kosong'} - WA: {u.wa || 'kosong'} - daftar {tgl(u.created_at)}</div>
+          <div style={{ margin: '6px 0' }}><span className="tag">{u.lengkap ? 'Profil lengkap' : 'Profil belum lengkap'}</span>{u.verified && <span className="tag">Terverifikasi</span>}</div>
+          <button className="sec" onClick={() => aksi('admin_verifikasi', { p_id: u.id, p_val: !u.verified }, () => muatData('ustadz'))}>{u.verified ? 'Cabut verifikasi' : 'Verifikasi'}</button>
+        </div>))}</>}
+    {tab === 'lowongan' && (jobs.length === 0 ? <p className="mu">Belum ada lowongan.</p> : jobs.map(j => {
+      const tayang = j.aktif && new Date(j.expires_at) > new Date();
+      return (
+        <div key={j.id} className="card masuk">
+          <b>{j.judul}</b><div className="mu">{j.yayasan} - {j.daerah} - WA: {j.wa}</div>
+          <div style={{ margin: '6px 0' }}><span className="tag">{tayang ? 'Tayang' : 'Tidak tayang'}</span><span className="tag">{j.jumlah_pelamar} pelamar</span>{j.verified && <span className="tag">Yayasan terverifikasi</span>}</div>
+          <div className="row">
+            <Link href={`/job/${j.id}`}><button className="sec">Lihat</button></Link>
+            <button className="sec" onClick={() => aksi('admin_set_lowongan', { p_id: j.id, p_aktif: !j.aktif }, muatJobs)}>{j.aktif ? 'Tutup' : 'Buka'}</button></div>
+          <button className="sec" onClick={() => { if (confirm('Hapus lowongan ini permanen?')) aksi('admin_hapus_lowongan', { p_id: j.id }, muatJobs); }}>Hapus</button>
+        </div>);
+    }))}
+    {tab === 'diterima' && <><p className="mu">{terima.length} data diterima atau mulai bekerja</p>
+      {terima.map(t => (
+        <div key={t.app_id} className="card masuk">
+          <b>{t.ustadz}</b> diterima di <b>{t.yayasan}</b>
+          <div className="mu">{t.judul} - {t.daerah} - {tgl(t.tgl)}</div>
+          <div className="mu">{t.email} - WA: {t.wa || 'kosong'}</div>
+          <span className="tag">{STATUS_LABEL[t.status]}</span>
+        </div>))}</>}
+    {tab === 'laporan' && (laporan.length === 0 ? <p className="mu">Belum ada laporan.</p> : laporan.map(l => (
+      <div key={l.id} className="card masuk">
+        <b>{l.judul}</b><div className="mu">{l.alasan} - {tgl(l.created_at)}</div>
+        {l.detail && <p style={{ margin: '6px 0 0' }}>{l.detail}</p>}
+        <div style={{ margin: '6px 0' }}><span className="tag">{l.status}</span></div>
+        <div className="row">
+          <Link href={`/job/${l.job_id}`}><button className="sec">Lihat lowongan</button></Link>
+          {l.status === 'baru' && <button className="sec" onClick={() => aksi('admin_selesai_laporan', { p_id: l.id }, muatLaporan)}>Tandai selesai</button>}</div>
+        <button className="sec" onClick={() => aksi('admin_set_lowongan', { p_id: l.job_id, p_aktif: false }, () => { muatJobs(); muatLaporan(); })}>Tutup lowongan ini</button>
+      </div>)))}
   </>);
 }
