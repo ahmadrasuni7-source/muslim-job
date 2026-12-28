@@ -1,10 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
-export default function Angka({ n }) {
-  const [v, setV] = useState(0);
-  useEffect(() => { const t = setTimeout(() => setV(n), 60); return () => clearTimeout(t); }, [n]);
-  const s = String(v);
-  return (<span className="roll" aria-label={String(n)}>{[...s].map((d, i) =>
-    <span key={s.length - i} aria-hidden="true" style={{ transform: `translateY(-${d * 1.5}em)` }}>
-      {[0,1,2,3,4,5,6,7,8,9].map(x => <i key={x}>{x}</i>)}</span>)}</span>);
+const DERET = '0123456789'.split('');
+export default function Angka({ nilai }) {
+  const akhir = String(Math.max(0, Math.round(Number(nilai) || 0)));
+  const [tampil, setTampil] = useState(akhir.replace(/\d/g, '0'));
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setTampil(akhir));
+    return () => cancelAnimationFrame(t);
+  }, [akhir]);
+  return (
+    <span className="angka" aria-label={akhir}>
+      {[...tampil].map((c, i) => (
+        <span key={tampil.length - i} className="digit" aria-hidden="true">
+          <span style={{ transform: `translateY(-${Number(c)}em)` }}>{DERET.map(d => <span key={d}>{d}</span>)}</span>
+        </span>))}
+    </span>);
 }
