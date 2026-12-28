@@ -83,3 +83,5 @@ export async function kecilkanGambar(file, lebarList, maxBytes) {
   }
   return null;
 }
+export const rupiah = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+export const NOMINAL_INFAQ = [10000, 25000, 50000, 100000];
