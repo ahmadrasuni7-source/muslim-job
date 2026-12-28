@@ -9,13 +9,15 @@ const TAB = [['ringkas', 'Ringkasan'], ['yayasan', 'Yayasan'], ['ustadz', 'Ustad
 export default function Admin() {
   const router = useRouter();
   const [ok, setOk] = useState(null); const [tab, setTab] = useState('ringkas'); const [r, setR] = useState(null);
-  const [data, setData] = useState({ yayasan: [], ustadz: [] }); const [jobs, setJobs] = useState([]); const [laporan, setLaporan] = useState([]); const [terima, setTerima] = useState([]); const [infaq, setInfaq] = useState([]); const [rek, setRek] = useState('');
-  const [q, setQ] = useState(''); const [d, setD] = useState(''); const [msg, setMsg] = useState('');
+  const [data, setData] = useState({ yayasan: [], ustadz: [] }); const [jobs, setJobs] = useState([]); const [laporan, setLaporan] = useState([]); const [terima, setTerima] = useState([]); const [infaq, setInfaq] = useState([]); const [rek, setRek] = useState(''); const [ajakAktif, setAjakAktif] = useState('true'); const [jeda, setJeda] = useState('7');
+  const [q, setQ] = useState(''); const [d, setD] = useState(''); const [msg, setMsg] = useState(''); const [sibuk, setSibuk] = useState(false);
   const muatJobs = async () => { const { data: x } = await supabase.rpc('admin_lowongan'); setJobs(x || []); };
   const muatLaporan = async () => { const { data: x } = await supabase.rpc('admin_laporan'); setLaporan(x || []); };
   const muatInfaq = async () => {
     const { data: x } = await supabase.rpc('admin_infaq'); setInfaq(x || []);
     const { data: pg } = await supabase.rpc('admin_pengaturan'); setRek((pg || []).find(y => y.kunci === 'infaq_rekening')?.nilai || '');
+    setAjakAktif((pg || []).find(y => y.kunci === 'infaq_ajak_aktif')?.nilai || 'true');
+    setJeda((pg || []).find(y => y.kunci === 'infaq_jeda_hari')?.nilai || '7');
   };
   const muatData = async (role) => { const { data: x } = await supabase.rpc('admin_data', { p_role: role, p_daerah: d, p_q: q }); setData(prev => ({ ...prev, [role]: x || [] })); };
   useEffect(() => {
@@ -31,6 +33,21 @@ export default function Admin() {
   }, [router]);
   useEffect(() => { if (ok && (tab === 'yayasan' || tab === 'ustadz')) muatData(tab); }, [ok, tab, q, d]);
   const aksi = async (fn, args, after) => { setMsg(''); const { error } = await supabase.rpc(fn, args); if (error) setMsg(error.message); else after(); };
+  const unduh = async () => {
+    setMsg(''); setSibuk(true);
+    try {
+      const { data: x, error } = await supabase.rpc('admin_cadangan');
+      if (error) throw error;
+      const XLSX = await import('xlsx');
+      const wb = XLSX.utils.book_new();
+      Object.entries(x).forEach(([nama, baris]) => {
+        const rows = (baris || []).map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : (v && typeof v === 'object' ? JSON.stringify(v) : v)])));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), nama.slice(0, 31));
+      });
+      XLSX.writeFile(wb, `cadangan-muslimjob-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } catch (e) { setMsg(e.message || 'Gagal membuat cadangan.'); }
+    setSibuk(false);
+  };
   if (ok === null) return <div className="card skel" style={{ height: 120 }} />;
   if (!ok) return <p className="mu">Halaman ini khusus admin.</p>;
   const stat = [['Ustadz terdaftar', r.ustadz], ['Ustadz profil lengkap', r.ustadz_lengkap], ['Yayasan terdaftar', r.yayasan], ['Lowongan tayang', r.lowongan_aktif], ['Total lamaran', r.lamaran], ['Diterima atau mulai bekerja', terima.length]];
@@ -43,6 +60,9 @@ export default function Admin() {
       {k === 'laporan' ? `Laporan (${laporan.filter(l => l.status === 'baru').length})` : n}</button>)}</div>
     {msg && <p className="err">{msg}</p>}
     {tab === 'ringkas' && stat.map(([n, v]) => <div key={n} className="card masuk"><div className="mu">{n}</div><h2 style={{ margin: 0 }}><Angka nilai={v} /></h2></div>)}
+    {tab === 'ringkas' && <div className="card"><b>Cadangan data</b>
+      <p className="mu" style={{ margin: '4px 0' }}>Mengunduh semua data pengguna, lowongan, lamaran, infaq, dan laporan ke satu file Excel. File berisi data pribadi (email dan nomor WA): simpan di tempat aman dan hapus bila tidak dipakai. File foto dan CV tidak ikut terunduh.</p>
+      <button onClick={unduh} disabled={sibuk}>{sibuk ? 'Menyiapkan...' : 'Unduh cadangan (Excel)'}</button></div>}
     {tab === 'yayasan' && <><Filter /><p className="mu">{data.yayasan.length} yayasan</p>
       {data.yayasan.map(u => (
         <div key={u.id} className="card masuk">
@@ -89,6 +109,10 @@ export default function Admin() {
         <p className="mu" style={{ margin: '4px 0' }}>Teks ini tampil di halaman Infaq. Gambar QRIS dipasang lewat file public/qris.png di GitHub.</p>
         <textarea rows={2} placeholder="Contoh: BSI 1234567890 a.n. Nama Pengelola" value={rek} onChange={e => setRek(e.target.value)} />
         <button onClick={() => aksi('admin_set_pengaturan', { p_kunci: 'infaq_rekening', p_nilai: rek }, () => alert('Tersimpan'))}>Simpan</button></div>
+      <div className="card"><b>Ajakan infaq saat melamar, menghubungi, atau menerima</b>
+        <select value={ajakAktif} onChange={e => setAjakAktif(e.target.value)} style={{ marginTop: 8 }}><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <input type="number" min="1" max="365" placeholder="Jeda setelah ditutup (hari)" value={jeda} onChange={e => setJeda(e.target.value)} />
+        <button onClick={async () => { await aksi('admin_set_pengaturan', { p_kunci: 'infaq_ajak_aktif', p_nilai: ajakAktif }, () => {}); aksi('admin_set_pengaturan', { p_kunci: 'infaq_jeda_hari', p_nilai: String(jeda) }, () => alert('Tersimpan')); }}>Simpan</button></div>
       {infaq.length === 0 && <p className="mu">Belum ada catatan infaq.</p>}
       {infaq.map(i => (
         <div key={i.id} className="card masuk"><b>{rupiah(i.nominal)}</b> - {i.nama || 'Tanpa nama'}
