@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { supabase, rupiah, NOMINAL_INFAQ } from '../lib/supabase';
 import TombolMorph from './TombolMorph';
-export default function InfaqIsi({ app, onSelesai, onNanti }) {
+export default function InfaqIsi({ app, onSelesai, onNanti, labelNanti }) {
   const [info, setInfo] = useState(''); const [nom, setNom] = useState(25000); const [bebas, setBebas] = useState(false); const [isi, setIsi] = useState('');
   const [catatan, setCatatan] = useState(''); const [st, setSt] = useState('diam'); const [msg, setMsg] = useState(''); const [qris, setQris] = useState(true); const [salin, setSalin] = useState(false);
   useEffect(() => { supabase.rpc('info_infaq').then(({ data }) => setInfo(data || '')); }, []);
@@ -32,7 +32,7 @@ export default function InfaqIsi({ app, onSelesai, onNanti }) {
     <input placeholder="Catatan (opsional)" value={catatan} onChange={e => setCatatan(e.target.value)} />
     <p className="mu" style={{ margin: '0 0 4px' }}>Setelah transfer, tekan tombol di bawah agar infaq Anda tercatat.</p>
     <TombolMorph status={st} onClick={kirim}>Saya sudah berinfaq</TombolMorph>
-    {onNanti && <button className="sec" onClick={onNanti}>Nanti saja</button>}
+    {onNanti && <button className="sec" onClick={onNanti}>{labelNanti || 'Nanti saja'}</button>}
     {msg && <p className="err">{msg}</p>}
     {st === 'ok' && <p className="mu" style={{ textAlign: 'center' }}>Jazakumullahu khairan. Semoga menjadi amal jariyah.</p>}
   </>);
