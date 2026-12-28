@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase, STATUS, STATUS_LABEL, urlBerkas } from '../../../lib/supabase';
@@ -13,6 +14,7 @@ function Kartu({ p, foto, cv, judul }) {
   return (
     <KartuUstadz p={p} idUstadz={p.user_id} foto={foto} cvUrl={cv} info={`melamar ${new Date(p.tgl).toLocaleDateString('id-ID')}`}>
       {p.pesan && <p style={{ margin: '8px 0 0' }}><b>Pesan pelamar:</b> {p.pesan}</p>}
+      {p.konfirmasi_ustadz && <div className="ajak"><b>Alhamdulillah</b>, penempatan terkonfirmasi kedua pihak. <Link href="/infaq"><u>Berinfaq untuk Muslim Job</u></Link></div>}
       <TombolHubungi id={p.user_id} nama={p.nama} judul={judul} />
       <label className="mu" style={{ display: 'block', marginTop: 10 }}>Status lamaran</label>
       <select value={st} onChange={e => setSt(e.target.value)}>{STATUS.map(x => <option key={x} value={x}>{STATUS_LABEL[x]}</option>)}</select>
