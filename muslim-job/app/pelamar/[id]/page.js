@@ -5,9 +5,12 @@ import { useParams, useRouter } from 'next/navigation';
 import { supabase, STATUS, STATUS_LABEL, urlBerkas } from '../../../lib/supabase';
 import KartuUstadz from '../../../components/KartuUstadz';
 import TombolHubungi from '../../../components/TombolHubungi';
+import useAjakInfaq from '../../../components/useAjakInfaq';
 function Kartu({ p, foto, cv, judul }) {
+  const ajak = useAjakInfaq('Tutup dan lanjutkan');
   const [st, setSt] = useState(p.status); const [cat, setCat] = useState(p.catatan || ''); const [msg, setMsg] = useState('');
   const simpan = async () => {
+    if ((st === 'Accepted' || st === 'Hired') && p.status !== st) await ajak.tanya();
     const { error } = await supabase.rpc('ubah_status_lamaran', { p_app: p.app_id, p_status: st, p_catatan: cat });
     setMsg(error ? error.message : 'Tersimpan.');
   };
@@ -21,6 +24,7 @@ function Kartu({ p, foto, cv, judul }) {
       <textarea rows={2} placeholder="Catatan internal (tidak terlihat pelamar)" value={cat} onChange={e => setCat(e.target.value)} />
       <button className="sec" onClick={simpan}>Simpan status dan catatan</button>
       {msg && <p className={msg === 'Tersimpan.' ? 'mu' : 'err'}>{msg}</p>}
+      {ajak.sheet}
     </KartuUstadz>);
 }
 export default function Pelamar() {
