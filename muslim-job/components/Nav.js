@@ -1,38 +1,39 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { Lonceng } from './Ikon';
 export default function Nav() {
-  const [p, setP] = useState(null); const [n, setN] = useState(0);
+  const [p, setP] = useState(null); const [n, setN] = useState(0); const [baru, setBaru] = useState(false);
+  const masuk = useRef(false); const lama = useRef(0);
+  const hitung = async () => {
+    const { data: c } = await supabase.rpc('jumlah_notifikasi');
+    const x = Number(c) || 0;
+    if (x > lama.current) { setBaru(true); setTimeout(() => setBaru(false), 1200); }
+    lama.current = x; setN(x);
+  };
   useEffect(() => {
     const load = async (session) => {
-      if (!session) { setP(null); return setN(0); }
+      masuk.current = !!session;
+      if (!session) { setP(null); lama.current = 0; return setN(0); }
       const { data } = await supabase.from('profiles').select('role,nama,is_admin').eq('id', session.user.id).single();
       setP(data);
-      const { data: c } = await supabase.rpc('jumlah_notifikasi');
-      setN(Number(c) || 0);
+      hitung();
     };
     supabase.auth.getSession().then(({ data }) => load(data.session));
     const { data: s } = supabase.auth.onAuthStateChange((_e, session) => { setTimeout(() => load(session), 0); });
-    return () => s.subscription.unsubscribe();
+    const t = setInterval(() => { if (masuk.current) hitung(); }, 60000);
+    return () => { s.subscription.unsubscribe(); clearInterval(t); };
   }, []);
-  const path = usePathname();
-  const menu = [['/', 'Beranda', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'],
-    ...(p?.role === 'yayasan' ? [['/lowongan-saya', 'Lowongan', 'M5 4h14v17H5zM9 9h6M9 14h6'], ['/pasang', 'Pasang', 'M12 5v14M5 12h14'], ['/cari-ustadz', 'Cari ustadz', 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5']] : []),
-    ...(p?.role === 'ustadz' ? [['/lamaran-saya', 'Lamaran', 'M3 11l18-8-8 18-2-8z'], ['/tersimpan', 'Tersimpan', 'M6 3h12v18l-6-4-6 4z']] : []),
-    p ? ['/profil', 'Profil', 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-8 15-8 16 0'] : ['/login', 'Masuk', 'M10 4h9v16h-9M3 12h11M11 8l4 4-4 4']];
-  return (<>
-    <header className="bar">
-      <Link href="/" className="merek"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h14v14H5z"/><path d="M12 2l10 10-10 10L2 12z"/></svg>Muslim Job</Link>
-      <div className="atas">
+  return (
+    <div className="bar"><Link href="/"><b>Muslim Job</b></Link>
+      <nav>
+        {p?.role === 'yayasan' && <><Link href="/lowongan-saya">Lowongan saya</Link><Link href="/pasang">Pasang</Link><Link href="/cari-ustadz">Cari ustadz</Link></>}
+        {p?.role === 'ustadz' && <><Link href="/lamaran-saya">Lamaran saya</Link><Link href="/tersimpan">Tersimpan</Link></>}
         {p?.is_admin && <Link href="/admin">Admin</Link>}
-        {p && <Link href="/notifikasi">Notifikasi{n > 0 ? ` (${n})` : ''}</Link>}
-      </div>
-    </header>
-    <nav className="tab">{menu.map(([h, label, d]) =>
-      <Link key={h} href={h} className={path === h ? 'on' : ''}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>{label}</Link>)}
-    </nav>
-  </>);
+        {p && <Link href="/notifikasi" className={`lonceng${baru ? ' baru' : ''}`} aria-label={`Notifikasi${n > 0 ? `, ${n} belum dibaca` : ''}`}>
+          <Lonceng />{n > 0 && <span className="badge">{n > 9 ? '9+' : n}</span>}</Link>}
+        {p ? <Link href="/profil">Profil</Link> : <Link href="/login">Masuk</Link>}
+      </nav></div>
+  );
 }

@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import UnggahPoster from './UnggahPoster';
+import NomorLain from './NomorLain';
 import { DAERAH, KATEGORI, JENIS_KERJA, FASILITAS } from '../lib/supabase';
 const rp = n => Number(n).toLocaleString('id-ID');
 export default function FormLowongan({ awal, label, onSubmit, edit }) {
@@ -14,7 +15,8 @@ export default function FormLowongan({ awal, label, onSubmit, edit }) {
     if (min != null && max != null && max < min) return setMsg('Gaji maksimal tidak boleh lebih kecil dari gaji minimal.');
     let gaji = f.gaji.trim();
     if (!gaji && min != null) gaji = `Rp${rp(min)}${max != null && max !== min ? ' - Rp' + rp(max) : ''} per bulan`;
-    const err = await onSubmit({ ...f, wa, gaji });
+    const lain = (f.wa_lain || []).map(n => String(n).replace(/\D/g, '').replace(/^0/, '62')).filter(Boolean);
+    const err = await onSubmit({ ...f, wa, wa_lain: lain, gaji });
     if (err) setMsg(err);
   };
   return (<>
@@ -47,7 +49,8 @@ export default function FormLowongan({ awal, label, onSubmit, edit }) {
     <label className="mu">Poster lowongan (opsional, gambar dikecilkan otomatis)</label>
     <UnggahPoster path={f.poster_path} onChange={v => setF(prev => ({ ...prev, poster_path: v }))} />
     <input placeholder="Cara melamar lain (opsional): tautan formulir atau email" value={f.link_daftar} onChange={s('link_daftar')} />
-    <input placeholder="Nomor WhatsApp, contoh: 08123456789" value={f.wa} onChange={s('wa')} />
+    <input placeholder="Nomor WhatsApp utama, contoh: 08123456789" value={f.wa} onChange={s('wa')} />
+    <NomorLain nilai={f.wa_lain || []} onChange={v => setF(prev => ({ ...prev, wa_lain: v }))} />
     {edit && <select value={f.aktif} onChange={s('aktif')}>
       <option value="ya">Tayang (diperpanjang 30 hari)</option>
       <option value="tidak">Tutup lowongan (sudah terisi)</option></select>}
