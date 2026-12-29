@@ -1,5 +1,5 @@
 import { KONTAK_ADMIN } from '../../lib/supabase';
-export const metadata = { title: 'Syarat Penggunaan - Muslim Job' };
+export const metadata = { title: 'Syarat Penggunaan' };
 export default function Syarat() {
   return (<>
     <h2>Syarat Penggunaan</h2>
