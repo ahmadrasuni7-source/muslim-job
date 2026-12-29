@@ -4,7 +4,7 @@ export default function Privasi() {
   return (<>
     <h2>Kebijakan Privasi</h2>
     <p><b>Data yang kami simpan:</b> email, nama, nomor WhatsApp, domisili, pendidikan, pesantren, keahlian, hafalan, pengalaman, dan data lowongan atau lamaran yang Anda buat.</p>
-    <p><b>Tujuan penggunaan:</b> menjalankan layanan, yaitu menampilkan lowongan, mengirim lamaran, dan memungkinkan lembaga menghubungi pelamar.</p>
+    <p><b>Tujuan penggunaan:</b> menjalankan layanan, yaitu menampilkan lowongan, mengirim lamaran, dan memungkinkan lembaga menghubungi pelamar. Kami juga dapat mengirim notifikasi penting ke email Anda (misalnya lamaran baru dan perubahan status), yang dapat dimatikan di halaman Profil.</p>
     <p><b>Siapa yang melihat data Anda:</b></p>
     <ul style={{ lineHeight: 1.7 }}>
       <li>Pelamar: profil Anda dilihat lembaga yang Anda lamar. Jika opsi tampil profil aktif, akun lembaga juga dapat menemukan profil Anda di pencarian ustadz. Nomor WA hanya dibuka oleh lembaga saat mereka memintanya.</li>
