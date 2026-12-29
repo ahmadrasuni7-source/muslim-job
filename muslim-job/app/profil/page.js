@@ -6,6 +6,8 @@ import UnggahBerkas from '../../components/UnggahBerkas';
 import PilihWilayah from '../../components/PilihWilayah';
 import NomorLain from '../../components/NomorLain';
 import TombolMorph from '../../components/TombolMorph';
+import KelengkapanProfil from '../../components/KelengkapanProfil';
+import AkunData from '../../components/AkunData';
 const KOSONG = { nama: '', domisili: '', kabupaten: '', kecamatan: '', wa: '', wa_lain: [], bio: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '',
   jenjang: '', tahun_lulus: '', bahasa_arab: '', tahsin: '', kemampuan: [], pref_jenis: [], pref_lokasi: '', honor_harapan: '', ketersediaan: '', cv_url: '',
   jenis_lembaga: '', tahun_berdiri: '', alamat: '', maps_url: '', website: '', kontak_resmi: '', tgl_lahir: '', foto_path: '', cv_path: '', tampil: true,
@@ -57,6 +59,7 @@ export default function Profil() {
   return (<>
     <h2>{ustadz ? 'Profil ustadz' : 'Profil lembaga'}</h2>
     <p className="mu">{ustadz ? 'Isi sesuai kebutuhan. Kolom boleh dikosongkan, tetapi profil lengkap lebih dipercaya.' : 'Data ini tampil di halaman lowongan Anda.'}</p>
+    <KelengkapanProfil profil={f} role={role} />
     <h3>{ustadz ? 'Foto dan identitas' : 'Logo dan data lembaga'}</h3>
     <UnggahBerkas jenis="foto" path={f.foto_path} onChange={set('foto_path')} />
     <input placeholder={ustadz ? 'Nama lengkap' : 'Nama lembaga'} value={f.nama} onChange={s('nama')} />
@@ -116,6 +119,7 @@ export default function Profil() {
         <button className="sec" onClick={ajukan} disabled={verif === 'diperiksa'}>{verif === 'diperiksa' ? 'Menunggu pemeriksaan' : 'Ajukan verifikasi'}</button></>}
       {vmsg && <p className={vmsg.startsWith('Pengajuan') ? 'mu' : 'err'}>{vmsg}</p>}
     </div>}
+    <AkunData />
     <button className="sec" onClick={async () => { await supabase.auth.signOut(); router.push('/'); }}>Keluar</button>
   </>);
 }
