@@ -1,4 +1,4 @@
-export const metadata = { title: 'Tentang Muslim Job' };
+export const metadata = { title: 'Tentang' };
 export default function Tentang() {
   return (<>
     <h2>Tentang Muslim Job</h2>
