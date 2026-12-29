@@ -8,6 +8,7 @@ import NomorLain from '../../components/NomorLain';
 import TombolMorph from '../../components/TombolMorph';
 import KelengkapanProfil from '../../components/KelengkapanProfil';
 import AkunData from '../../components/AkunData';
+import PengaturanEmail from '../../components/PengaturanEmail';
 const KOSONG = { nama: '', domisili: '', kabupaten: '', kecamatan: '', wa: '', wa_lain: [], bio: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '',
   jenjang: '', tahun_lulus: '', bahasa_arab: '', tahsin: '', kemampuan: [], pref_jenis: [], pref_lokasi: '', honor_harapan: '', ketersediaan: '', cv_url: '',
   jenis_lembaga: '', tahun_berdiri: '', alamat: '', maps_url: '', website: '', kontak_resmi: '', tgl_lahir: '', foto_path: '', cv_path: '', tampil: true,
@@ -119,6 +120,8 @@ export default function Profil() {
         <button className="sec" onClick={ajukan} disabled={verif === 'diperiksa'}>{verif === 'diperiksa' ? 'Menunggu pemeriksaan' : 'Ajukan verifikasi'}</button></>}
       {vmsg && <p className={vmsg.startsWith('Pengajuan') ? 'mu' : 'err'}>{vmsg}</p>}
     </div>}
+    <h3>Notifikasi</h3>
+    <PengaturanEmail />
     <AkunData />
     <button className="sec" onClick={async () => { await supabase.auth.signOut(); router.push('/'); }}>Keluar</button>
   </>);
