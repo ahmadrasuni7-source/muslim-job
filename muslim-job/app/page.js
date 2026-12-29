@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase, DAERAH, KATEGORI, JENIS_KERJA, FASILITAS, GAJI_OPSI, FILTER_TGL, tglRelatif } from '../lib/supabase';
 import Angka from '../components/Angka';
+import KelengkapanProfil from '../components/KelengkapanProfil';
 import { Masjid, Kunci, Buku, Gedung } from '../components/Ikon';
 const AWAL = { daerah: '', kategori: '', jenis: '', gaji: '', fasilitas: '', tgl: '', jauh: false, verif: false };
 const UBIN = [['Imam dan ibadah', 'Imam', Masjid], ['Pengurus masjid', 'Marbot', Kunci], ['Pendidikan Islam', 'Guru', Buku], ['Pesantren', 'Pesantren', Gedung]];
@@ -15,9 +16,17 @@ const Bintang = () => (
   <svg className="bintang" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
     <path d="M50 2l9 22 23-9-9 23 22 9-22 9 9 23-23-9-9 22-9-22-23 9 9-23-22-9 22-9-9-23 23 9z" /></svg>);
 export default function Beranda() {
-  const [q, setQ] = useState(''); const [f, setF] = useState(AWAL); const [list, setList] = useState(null); const [stat, setStat] = useState(null);
+  const [q, setQ] = useState(''); const [f, setF] = useState(AWAL); const [list, setList] = useState(null); const [stat, setStat] = useState(null); const [profil, setProfil] = useState(null);
   const set = k => v => setF({ ...f, [k]: v });
   const aktif = JSON.stringify(f) !== JSON.stringify(AWAL);
+  useEffect(() => {
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const { data } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
+      if (data) setProfil(data);
+    })();
+  }, []);
   useEffect(() => { supabase.rpc('statistik_publik').then(({ data }) => setStat(data?.[0] || null)); }, []);
   useEffect(() => {
     let r = supabase.from('jobs_public').select('*').order('created_at', { ascending: false }).limit(50);
@@ -43,6 +52,7 @@ export default function Beranda() {
         <div><b><Angka nilai={stat?.diterima ?? 0} /></b>penempatan</div>
       </div>
     </div>
+    {profil && <KelengkapanProfil profil={profil} role={profil.role} ringkas />}
     <div className="ubin">
       {UBIN.map(([nilai, label, Ikon]) => (
         <button key={nilai} className={`ubin-item${f.kategori === nilai ? ' on' : ''}`} onClick={() => set('kategori')(f.kategori === nilai ? '' : nilai)}>

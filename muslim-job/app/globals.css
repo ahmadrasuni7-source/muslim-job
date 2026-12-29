@@ -148,3 +148,8 @@ button.morph.ok{background:var(--pr);color:#fff}
  .skel{animation:none!important}
  .nav-bawah{transform:translateX(-50%)}
 }
+
+/* Progres kelengkapan profil */
+.progres{height:8px;border-radius:99px;background:var(--bd);overflow:hidden;margin:10px 0}
+.progres>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pr),var(--emas));transition:width .9s var(--ease-masuk)}
+button.bahaya-teks{color:var(--bahaya)}

@@ -1,7 +1,13 @@
 import './globals.css';
 import Link from 'next/link';
 import Nav from '../components/Nav';
-export const metadata = { title: 'Muslim Job', description: 'Lowongan imam, marbot, dan pengajar untuk masjid dan yayasan' };
+import { SITE } from '../lib/supabase';
+export const metadata = {
+  metadataBase: new URL(SITE),
+  title: { default: 'Muslim Job', template: '%s - Muslim Job' },
+  description: 'Lowongan imam, marbot, dan pengajar untuk masjid dan yayasan',
+  openGraph: { siteName: 'Muslim Job', type: 'website', locale: 'id_ID', images: ['/logo.png'] },
+};
 const SKRIP_TEMA = "try{var t=localStorage.getItem('tema');if(t)document.documentElement.dataset.tema=t}catch(e){}";
 export default function RootLayout({ children }) {
   return (
