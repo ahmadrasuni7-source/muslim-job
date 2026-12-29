@@ -85,3 +85,19 @@ export async function kecilkanGambar(file, lebarList, maxBytes) {
 }
 export const rupiah = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 export const NOMINAL_INFAQ = [10000, 25000, 50000, 100000];
+export const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://muslimjob.rahmatan.id';
+export function kelengkapan(p, role) {
+  const ada = v => (Array.isArray(v) ? v.length > 0 : !!String(v ?? '').trim());
+  const sos = Object.values(p.sosmed || {}).some(ada);
+  const butir = role === 'yayasan' ? [
+    ['Nama lembaga', ada(p.nama)], ['Nomor WhatsApp', ada(p.wa)], ['Provinsi', ada(p.domisili)], ['Kabupaten/kota', ada(p.kabupaten)],
+    ['Alamat lengkap', ada(p.alamat)], ['Tautan Google Maps', ada(p.maps_url)], ['Jenis lembaga', ada(p.jenis_lembaga)],
+    ['Logo atau foto', ada(p.foto_path)], ['Tentang lembaga', ada(p.bio)], ['Kontak resmi atau media sosial', ada(p.kontak_resmi) || ada(p.website) || sos],
+  ] : [
+    ['Nama', ada(p.nama)], ['Nomor WhatsApp', ada(p.wa)], ['Domisili', ada(p.domisili)], ['Tanggal lahir', ada(p.tgl_lahir)], ['Foto', ada(p.foto_path)],
+    ['Pendidikan', ada(p.jenjang) || ada(p.pendidikan)], ['Keahlian Islami', ada(p.kemampuan) || ada(p.keahlian)], ['Pengalaman', ada(p.pengalaman)],
+    ['CV', ada(p.cv_path) || ada(p.cv_url)], ['Tentang saya', ada(p.bio)],
+  ];
+  const kurang = butir.filter(([, ok]) => !ok).map(([n]) => n);
+  return { persen: Math.round(((butir.length - kurang.length) / butir.length) * 100), kurang };
+}
