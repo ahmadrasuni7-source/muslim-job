@@ -6,7 +6,7 @@ import KartuUstadz from '../../components/KartuUstadz';
 import TombolHubungi from '../../components/TombolHubungi';
 export default function CariUstadz() {
   const router = useRouter();
-  const [ok, setOk] = useState(null); const [d, setD] = useState(''); const [q, setQ] = useState(''); const [km, setKm] = useState('');
+  const [ok, setOk] = useState(null); const [d, setD] = useState(''); const [q, setQ] = useState(''); const [km, setKm] = useState(''); const [sn, setSn] = useState('');
   const [list, setList] = useState(null); const [msg, setMsg] = useState(''); const [berkas, setBerkas] = useState({ foto: {}, cv: {} });
   useEffect(() => {
     (async () => {
@@ -19,13 +19,13 @@ export default function CariUstadz() {
   useEffect(() => {
     if (!ok) return;
     (async () => {
-      const { data, error } = await supabase.rpc('cari_ustadz', { p_daerah: d, p_q: q, p_kemampuan: km });
+      const { data, error } = await supabase.rpc('cari_ustadz', { p_daerah: d, p_q: q, p_kemampuan: km, p_status: sn });
       if (error) return setMsg(error.message);
       setList(data || []);
       const [foto, cv] = await Promise.all([urlBerkas('foto', (data || []).map(x => x.foto_path)), urlBerkas('cv', (data || []).map(x => x.cv_path))]);
       setBerkas({ foto, cv });
     })();
-  }, [ok, d, q, km]);
+  }, [ok, d, q, km, sn]);
   if (ok === null) return <div className="card skel" style={{ height: 120 }} />;
   if (!ok) return <p className="mu">Fitur cari ustadz khusus akun yayasan atau masjid.</p>;
   return (<>
@@ -35,6 +35,7 @@ export default function CariUstadz() {
       <select value={d} onChange={e => setD(e.target.value)}><option value="">Daerah</option>{DAERAH.map(x => <option key={x}>{x}</option>)}</select>
       <select value={km} onChange={e => setKm(e.target.value)}><option value="">Kemampuan</option>{KEMAMPUAN.map(x => <option key={x}>{x}</option>)}</select>
     </div>
+    <select value={sn} onChange={e => setSn(e.target.value)}><option value="">Status pernikahan</option><option value="menikah">Menikah</option><option value="belum menikah">Belum menikah</option></select>
     {msg && <p className="err">{msg}</p>}
     {list === null && [0, 1].map(i => <div key={i} className="card skel" style={{ height: 150 }} />)}
     {list?.length === 0 && <p className="mu">Belum ada ustadz yang cocok. Coba ubah filter.</p>}
