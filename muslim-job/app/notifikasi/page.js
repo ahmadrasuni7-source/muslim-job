@@ -12,7 +12,7 @@ export default function Notifikasi() {
       const { data, error } = await supabase.rpc('notifikasi_saya');
       if (error) return setMsg(error.message);
       setList(data || []);
-      supabase.rpc('tandai_dibaca');
+      await supabase.rpc('tandai_dibaca');
     })();
   }, [router]);
   if (msg) return <p className="err">{msg}</p>;
