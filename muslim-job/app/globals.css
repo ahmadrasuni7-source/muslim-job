@@ -153,3 +153,11 @@ button.morph.ok{background:var(--pr);color:#fff}
 .progres{height:8px;border-radius:99px;background:var(--bd);overflow:hidden;margin:10px 0}
 .progres>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pr),var(--emas));transition:width .9s var(--ease-masuk)}
 button.bahaya-teks{color:var(--bahaya)}
+
+/* Statistik admin */
+.grid-stat{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:6px}
+.grid-stat .card{margin:0}
+.tren{margin-bottom:12px}
+.tren-baris{display:grid;grid-template-columns:64px 1fr 32px;align-items:center;gap:8px;font-size:13px}
+.tren-baris .progres{margin:4px 0}
+.tren-baris b{text-align:right}
