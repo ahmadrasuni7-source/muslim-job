@@ -5,11 +5,11 @@ import { useRouter } from 'next/navigation';
 import { supabase, aman, rupiah, DAERAH, STATUS_LABEL } from '../../lib/supabase';
 import Angka from '../../components/Angka';
 const tgl = d => new Date(d).toLocaleDateString('id-ID');
-const TAB = [['ringkas', 'Ringkasan'], ['statistik', 'Statistik'], ['yayasan', 'Yayasan'], ['ustadz', 'Ustadz'], ['lowongan', 'Lowongan'], ['diterima', 'Diterima'], ['laporan', 'Laporan'], ['infaq', 'Infaq'], ['kategori', 'Kategori']];
+const TAB = [['ringkas', 'Ringkasan'], ['statistik', 'Statistik'], ['yayasan', 'Yayasan'], ['ustadz', 'Ustadz'], ['lowongan', 'Lowongan'], ['diterima', 'Diterima'], ['laporan', 'Laporan'], ['infaq', 'Infaq'], ['kategori', 'Kategori'], ['kesalahan', 'Kesalahan']];
 export default function Admin() {
   const router = useRouter();
   const [ok, setOk] = useState(null); const [tab, setTab] = useState('ringkas'); const [r, setR] = useState(null);
-  const [data, setData] = useState({ yayasan: [], ustadz: [] }); const [jobs, setJobs] = useState([]); const [laporan, setLaporan] = useState([]); const [terima, setTerima] = useState([]); const [infaq, setInfaq] = useState([]); const [rek, setRek] = useState(''); const [statistik, setStatistik] = useState(null); const [kats, setKats] = useState([]); const [katBaru, setKatBaru] = useState(''); const [ajakAktif, setAjakAktif] = useState('true'); const [jeda, setJeda] = useState('7');
+  const [data, setData] = useState({ yayasan: [], ustadz: [] }); const [jobs, setJobs] = useState([]); const [laporan, setLaporan] = useState([]); const [terima, setTerima] = useState([]); const [infaq, setInfaq] = useState([]); const [rek, setRek] = useState(''); const [errs, setErrs] = useState([]); const [statistik, setStatistik] = useState(null); const [kats, setKats] = useState([]); const [katBaru, setKatBaru] = useState(''); const [ajakAktif, setAjakAktif] = useState('true'); const [jeda, setJeda] = useState('7');
   const [q, setQ] = useState(''); const [d, setD] = useState(''); const [msg, setMsg] = useState(''); const [sibuk, setSibuk] = useState(false);
   const muatJobs = async () => { const { data: x } = await supabase.rpc('admin_lowongan'); setJobs(x || []); };
   const muatLaporan = async () => { const { data: x } = await supabase.rpc('admin_laporan'); setLaporan(x || []); };
@@ -19,6 +19,7 @@ export default function Admin() {
     setAjakAktif((pg || []).find(y => y.kunci === 'infaq_ajak_aktif')?.nilai || 'true');
     setJeda((pg || []).find(y => y.kunci === 'infaq_jeda_hari')?.nilai || '7');
   };
+  const muatErr = async () => { const { data: x } = await supabase.rpc('admin_error'); setErrs(x || []); };
   const muatStat = async () => { const { data: x } = await supabase.rpc('admin_statistik'); setStatistik(x || null); };
   const muatKat = async () => { const { data: x } = await supabase.rpc('admin_kategori'); setKats(x || []); };
   const muatData = async (role) => { const { data: x } = await supabase.rpc('admin_data', { p_role: role, p_daerah: d, p_q: q }); setData(prev => ({ ...prev, [role]: x || [] })); };
@@ -30,7 +31,7 @@ export default function Admin() {
       if (!x || !x.length) return setOk(false);
       setR(x[0]); setOk(true); muatJobs(); muatLaporan();
       supabase.rpc('admin_diterima').then(({ data: t }) => setTerima(t || []));
-      muatInfaq(); muatStat(); muatKat();
+      muatInfaq(); muatStat(); muatKat(); muatErr();
     })();
   }, [router]);
   useEffect(() => { if (ok && (tab === 'yayasan' || tab === 'ustadz')) muatData(tab); }, [ok, tab, q, d]);
@@ -153,6 +154,15 @@ export default function Admin() {
           <div><b>{k.nama}</b><div className="mu">{k.jumlah_lowongan} lowongan{k.aktif ? '' : ' - nonaktif'}</div></div>
           <button className="sec" style={{ width: 'auto', margin: 0 }} onClick={() => aksi('admin_set_kategori', { p_nama: k.nama, p_aktif: !k.aktif }, muatKat)}>{k.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button>
         </div>))}</>}
+    {tab === 'kesalahan' && <>
+      <p className="mu">Kesalahan yang dialami pengguna di browser mereka, dikelompokkan per pesan dan halaman.</p>
+      {errs.length === 0 && <p className="mu">Belum ada kesalahan tercatat. Alhamdulillah.</p>}
+      {errs.map(e => (
+        <div key={e.id} className="card masuk"><b>{e.pesan}</b>
+          <div className="mu">{e.halaman} - {e.jumlah}x - terakhir {new Date(e.terakhir).toLocaleString('id-ID')}</div>
+          {e.detail && <details><summary className="mu">Detail teknis</summary><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{e.detail}</pre></details>}
+        </div>))}
+      {errs.length > 0 && <button className="sec" onClick={() => { if (confirm('Hapus semua catatan kesalahan?')) aksi('admin_bersihkan_error', {}, muatErr); }}>Bersihkan semua</button>}</>}
     {tab === 'laporan' && (laporan.length === 0 ? <p className="mu">Belum ada laporan.</p> : laporan.map(l => (
       <div key={l.id} className="card masuk">
         <b>{l.judul}</b><div className="mu">{l.alasan} - {tgl(l.created_at)}</div>
