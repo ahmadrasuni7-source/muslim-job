@@ -12,7 +12,7 @@ export default function useAjakInfaq(labelLanjut = 'Tutup dan lanjutkan') {
   }, []);
   const tutup = useCallback((selesai) => {
     setBuka(false);
-    if (!selesai) supabase.rpc('tunda_infaq');
+    if (!selesai) supabase.rpc('tunda_infaq').then(() => {});
     const r = tunggu.current; tunggu.current = null;
     if (r) setTimeout(r, 250);
   }, []);
