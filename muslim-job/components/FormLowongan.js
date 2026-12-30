@@ -2,9 +2,11 @@
 import { useState } from 'react';
 import UnggahPoster from './UnggahPoster';
 import NomorLain from './NomorLain';
+import useKategori from './useKategori';
 import { DAERAH, KATEGORI, JENIS_KERJA, FASILITAS } from '../lib/supabase';
 const rp = n => Number(n).toLocaleString('id-ID');
 export default function FormLowongan({ awal, label, onSubmit, edit }) {
+  const kategori = useKategori();
   const [f, setF] = useState(awal); const [msg, setMsg] = useState('');
   const s = k => e => setF({ ...f, [k]: e.target.value });
   const kirim = async () => {
@@ -22,7 +24,7 @@ export default function FormLowongan({ awal, label, onSubmit, edit }) {
   return (<>
     <input placeholder="Judul, contoh: Imam rawatib" value={f.judul} onChange={s('judul')} />
     <div className="row">
-      <select value={f.kategori} onChange={s('kategori')}>{KATEGORI.map(x => <option key={x}>{x}</option>)}</select>
+      <select value={f.kategori} onChange={s('kategori')}>{(kategori.includes(f.kategori) ? kategori : [f.kategori, ...kategori]).map(x => <option key={x}>{x}</option>)}</select>
       <select value={f.jenis_kerja} onChange={s('jenis_kerja')}>{JENIS_KERJA.map(x => <option key={x}>{x}</option>)}</select></div>
     <div className="row">
       <select value={f.daerah} onChange={s('daerah')}>{DAERAH.map(x => <option key={x}>{x}</option>)}</select>

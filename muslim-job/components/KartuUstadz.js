@@ -17,6 +17,8 @@ export default function KartuUstadz({ p, idUstadz, foto, cvUrl, children, info }
       {p.kemampuan?.length > 0 && <div style={{ margin: '8px 0 0' }}>{p.kemampuan.map(k => <span key={k} className="tag">{k}</span>)}</div>}
       <Baris n="Pendidikan" v={pend} />
       <Baris n="Pesantren/sanad" v={p.pesantren} />
+      <Baris n="Lembaga/yayasan" v={p.lembaga_asal} />
+      <Baris n="Status" v={p.status_nikah === 'menikah' ? 'Menikah' : p.status_nikah === 'belum menikah' ? 'Belum menikah' : null} />
       <Baris n="Keahlian" v={p.keahlian} />
       {p.hafalan != null && <Baris n="Hafalan" v={`${p.hafalan} juz`} />}
       <Baris n="Tahsin" v={p.tahsin} />
