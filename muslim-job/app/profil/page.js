@@ -11,7 +11,7 @@ import AkunData from '../../components/AkunData';
 import PengaturanEmail from '../../components/PengaturanEmail';
 const KOSONG = { nama: '', domisili: '', kabupaten: '', kecamatan: '', wa: '', wa_lain: [], bio: '', pendidikan: '', pesantren: '', keahlian: '', hafalan: '', pengalaman: '',
   jenjang: '', tahun_lulus: '', bahasa_arab: '', tahsin: '', kemampuan: [], pref_jenis: [], pref_lokasi: '', honor_harapan: '', ketersediaan: '', cv_url: '',
-  jenis_lembaga: '', tahun_berdiri: '', alamat: '', maps_url: '', website: '', kontak_resmi: '', tgl_lahir: '', foto_path: '', cv_path: '', tampil: true,
+  jenis_lembaga: '', tahun_berdiri: '', alamat: '', maps_url: '', website: '', kontak_resmi: '', tgl_lahir: '', status_nikah: '', lembaga_asal: '', foto_path: '', cv_path: '', tampil: true,
   sosmed: { instagram: '', facebook: '', tiktok: '', youtube: '' } };
 const STATUS_VERIF = { belum: 'Belum diajukan', diperiksa: 'Sedang diperiksa admin', terverifikasi: 'Terverifikasi', ditolak: 'Belum disetujui' };
 const Centang = ({ opsi, nilai, onChange }) => (
@@ -44,6 +44,7 @@ export default function Profil() {
     setSt('proses');
     const payload = { ...f, wa: nomorWa(f.wa), wa_lain: f.wa_lain.map(nomorWa).filter(Boolean) };
     const { error } = await supabase.rpc('simpan_profil_lengkap', { p: payload });
+    if (!error) await supabase.rpc('simpan_profil_tambahan', { p: { status_nikah: f.status_nikah, lembaga_asal: f.lembaga_asal } });
     if (!error && role === 'ustadz') await supabase.rpc('atur_tampil', { p_tampil: !!f.tampil });
     setMsg(error ? error.message : 'Profil tersimpan.');
     setSt(error ? 'diam' : 'ok'); setTimeout(() => setSt('diam'), 1800);
@@ -66,7 +67,8 @@ export default function Profil() {
     <input placeholder={ustadz ? 'Nama lengkap' : 'Nama lembaga'} value={f.nama} onChange={s('nama')} />
     {ustadz && <>
       <label className="mu">Tanggal lahir {umur != null && <b>- umur {umur} tahun</b>}</label>
-      <input type="date" max={new Date().toISOString().slice(0, 10)} value={f.tgl_lahir} onChange={s('tgl_lahir')} /></>}
+      <input type="date" max={new Date().toISOString().slice(0, 10)} value={f.tgl_lahir} onChange={s('tgl_lahir')} />
+      <select value={f.status_nikah} onChange={s('status_nikah')}><option value="">Status pernikahan (opsional)</option><option value="menikah">Menikah</option><option value="belum menikah">Belum menikah</option></select></>}
     {!ustadz && <>
       <Sel v={f.jenis_lembaga} set={set('jenis_lembaga')} ph="Jenis lembaga" opsi={JENIS_LEMBAGA} />
       <input type="number" placeholder="Tahun berdiri" value={f.tahun_berdiri} onChange={s('tahun_berdiri')} /></>}
@@ -85,7 +87,7 @@ export default function Profil() {
       <div className="row"><Sel v={f.jenjang} set={set('jenjang')} ph="Jenjang" opsi={JENJANG} />
         <input type="number" placeholder="Tahun lulus" value={f.tahun_lulus} onChange={s('tahun_lulus')} /></div>
       <input placeholder="Institusi dan jurusan, contoh: UIN Bandung, PAI" value={f.pendidikan} onChange={s('pendidikan')} />
-      <input placeholder="Pesantren / sanad, contoh: Pondok Gontor" value={f.pesantren} onChange={s('pesantren')} />
+      <div className="row"><input placeholder="Pesantren / sanad" value={f.pesantren} onChange={s('pesantren')} /><input placeholder="Lembaga / yayasan" value={f.lembaga_asal} onChange={s('lembaga_asal')} /></div>
       <h3>Keahlian Islami</h3>
       <Centang opsi={KEMAMPUAN} nilai={f.kemampuan} onChange={set('kemampuan')} />
       <div className="row"><Sel v={f.tahsin} set={set('tahsin')} ph="Tahsin / tajwid" opsi={TAHSIN} />
