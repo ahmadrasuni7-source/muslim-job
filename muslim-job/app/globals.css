@@ -161,3 +161,8 @@ button.bahaya-teks{color:var(--bahaya)}
 .tren-baris{display:grid;grid-template-columns:64px 1fr 32px;align-items:center;gap:8px;font-size:13px}
 .tren-baris .progres{margin:4px 0}
 .tren-baris b{text-align:right}
+
+/* Masuk dengan Google */
+.pemisah{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:13px;margin:16px 0 4px}
+.pemisah::before,.pemisah::after{content:"";flex:1;height:1px;background:var(--bd)}
+button.google{display:flex;align-items:center;justify-content:center;gap:10px}
