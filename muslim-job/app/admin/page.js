@@ -5,11 +5,11 @@ import { useRouter } from 'next/navigation';
 import { supabase, aman, rupiah, DAERAH, STATUS_LABEL } from '../../lib/supabase';
 import Angka from '../../components/Angka';
 const tgl = d => new Date(d).toLocaleDateString('id-ID');
-const TAB = [['ringkas', 'Ringkasan'], ['yayasan', 'Yayasan'], ['ustadz', 'Ustadz'], ['lowongan', 'Lowongan'], ['diterima', 'Diterima'], ['laporan', 'Laporan'], ['infaq', 'Infaq']];
+const TAB = [['ringkas', 'Ringkasan'], ['statistik', 'Statistik'], ['yayasan', 'Yayasan'], ['ustadz', 'Ustadz'], ['lowongan', 'Lowongan'], ['diterima', 'Diterima'], ['laporan', 'Laporan'], ['infaq', 'Infaq'], ['kategori', 'Kategori']];
 export default function Admin() {
   const router = useRouter();
   const [ok, setOk] = useState(null); const [tab, setTab] = useState('ringkas'); const [r, setR] = useState(null);
-  const [data, setData] = useState({ yayasan: [], ustadz: [] }); const [jobs, setJobs] = useState([]); const [laporan, setLaporan] = useState([]); const [terima, setTerima] = useState([]); const [infaq, setInfaq] = useState([]); const [rek, setRek] = useState(''); const [ajakAktif, setAjakAktif] = useState('true'); const [jeda, setJeda] = useState('7');
+  const [data, setData] = useState({ yayasan: [], ustadz: [] }); const [jobs, setJobs] = useState([]); const [laporan, setLaporan] = useState([]); const [terima, setTerima] = useState([]); const [infaq, setInfaq] = useState([]); const [rek, setRek] = useState(''); const [statistik, setStatistik] = useState(null); const [kats, setKats] = useState([]); const [katBaru, setKatBaru] = useState(''); const [ajakAktif, setAjakAktif] = useState('true'); const [jeda, setJeda] = useState('7');
   const [q, setQ] = useState(''); const [d, setD] = useState(''); const [msg, setMsg] = useState(''); const [sibuk, setSibuk] = useState(false);
   const muatJobs = async () => { const { data: x } = await supabase.rpc('admin_lowongan'); setJobs(x || []); };
   const muatLaporan = async () => { const { data: x } = await supabase.rpc('admin_laporan'); setLaporan(x || []); };
@@ -19,6 +19,8 @@ export default function Admin() {
     setAjakAktif((pg || []).find(y => y.kunci === 'infaq_ajak_aktif')?.nilai || 'true');
     setJeda((pg || []).find(y => y.kunci === 'infaq_jeda_hari')?.nilai || '7');
   };
+  const muatStat = async () => { const { data: x } = await supabase.rpc('admin_statistik'); setStatistik(x || null); };
+  const muatKat = async () => { const { data: x } = await supabase.rpc('admin_kategori'); setKats(x || []); };
   const muatData = async (role) => { const { data: x } = await supabase.rpc('admin_data', { p_role: role, p_daerah: d, p_q: q }); setData(prev => ({ ...prev, [role]: x || [] })); };
   useEffect(() => {
     (async () => {
@@ -28,7 +30,7 @@ export default function Admin() {
       if (!x || !x.length) return setOk(false);
       setR(x[0]); setOk(true); muatJobs(); muatLaporan();
       supabase.rpc('admin_diterima').then(({ data: t }) => setTerima(t || []));
-      muatInfaq();
+      muatInfaq(); muatStat(); muatKat();
     })();
   }, [router]);
   useEffect(() => { if (ok && (tab === 'yayasan' || tab === 'ustadz')) muatData(tab); }, [ok, tab, q, d]);
@@ -104,7 +106,9 @@ export default function Admin() {
           <span className="tag">{STATUS_LABEL[t.status]}</span>
         </div>))}</>}
     {tab === 'infaq' && <>
-      <div className="card masuk"><div className="mu">Infaq diterima (total)</div><h2 style={{ margin: 0 }}>Rp<Angka nilai={infaq[0]?.total_diterima || 0} /></h2></div>
+      <div className="grid-stat">
+        <div className="card masuk"><div className="mu">Diterima bulan ini</div><h2 style={{ margin: 0 }}>Rp<Angka nilai={statistik?.infaq_bulan || 0} /></h2></div>
+        <div className="card masuk"><div className="mu">Diterima total</div><h2 style={{ margin: 0 }}>Rp<Angka nilai={infaq[0]?.total_diterima || 0} /></h2></div></div>
       <div className="card"><b>Rekening / info infaq</b>
         <p className="mu" style={{ margin: '4px 0' }}>Teks ini tampil di halaman Infaq. Gambar QRIS dipasang lewat file public/qris.png di GitHub.</p>
         <textarea rows={2} placeholder="Contoh: BSI 1234567890 a.n. Nama Pengelola" value={rek} onChange={e => setRek(e.target.value)} />
@@ -121,6 +125,33 @@ export default function Admin() {
           {i.status === 'menunggu' && <div className="row">
             <button className="sec" onClick={() => aksi('admin_set_infaq', { p_id: i.id, p_status: 'diterima' }, muatInfaq)}>Sudah diterima</button>
             <button className="sec" onClick={() => aksi('admin_set_infaq', { p_id: i.id, p_status: 'ditolak' }, muatInfaq)}>Tidak ditemukan</button></div>}
+        </div>))}</>}
+    {tab === 'statistik' && (!statistik ? <div className="card skel" /> : <>
+      {[
+        ['Ustadz', [['Mendaftar', statistik.ustadz.total], ['7 hari terakhir', statistik.ustadz.minggu], ['30 hari terakhir', statistik.ustadz.bulan], ['Profil lengkap', statistik.ustadz.lengkap], ['Menikah', statistik.ustadz.menikah], ['Belum menikah', statistik.ustadz.belum_menikah]]],
+        ['Lembaga', [['Mendaftar', statistik.lembaga.total], ['7 hari terakhir', statistik.lembaga.minggu], ['30 hari terakhir', statistik.lembaga.bulan], ['Terverifikasi', statistik.lembaga.terverifikasi], ['Punya lowongan tayang', statistik.lembaga.punya_lowongan]]],
+        ['Lowongan', [['Seluruhnya', statistik.lowongan.total], ['Tayang', statistik.lowongan.tayang], ['Sudah tutup', statistik.lowongan.tutup], ['Ketemu (ada yang diterima)', statistik.lowongan.ketemu]]],
+        ['Lamaran dan penempatan', [['Total lamaran', statistik.lamaran.total], ['Diterima atau mulai bekerja', statistik.lamaran.diterima], ['Terkonfirmasi dua pihak', statistik.lamaran.terkonfirmasi], ['Tidak dilanjutkan', statistik.lamaran.ditolak]]],
+      ].map(([judul, kartu]) => (<div key={judul}><h3>{judul}</h3>
+        <div className="grid-stat">{kartu.map(([n, v]) => <div key={n} className="card masuk"><div className="mu">{n}</div><h2 style={{ margin: 0 }}><Angka nilai={v} /></h2></div>)}</div></div>))}
+      <h3>Tren 6 bulan terakhir</h3>
+      {(() => {
+        const maks = Math.max(1, ...statistik.bulanan.flatMap(b => [b.ustadz, b.lembaga, b.ketemu]));
+        return statistik.bulanan.map(b => (
+          <div key={b.bulan} className="card tren"><b>{new Date(b.bulan + '-01').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</b>
+            {[['Ustadz', b.ustadz], ['Lembaga', b.lembaga], ['Ketemu', b.ketemu]].map(([n, v]) => (
+              <div key={n} className="tren-baris"><span>{n}</span><div className="progres"><span style={{ width: `${(v / maks) * 100}%` }} /></div><b>{v}</b></div>))}
+          </div>));
+      })()}</>)}
+    {tab === 'kategori' && <>
+      <div className="card"><b>Tambah kategori lowongan</b>
+        <input placeholder="Nama kategori baru" value={katBaru} onChange={e => setKatBaru(e.target.value)} style={{ marginTop: 8 }} />
+        <button onClick={() => aksi('admin_tambah_kategori', { p_nama: katBaru }, () => { setKatBaru(''); muatKat(); })}>Tambah</button></div>
+      <p className="mu">Kategori yang dinonaktifkan tidak muncul di pilihan baru, tetapi lowongan lama tetap aman.</p>
+      {kats.map(k => (
+        <div key={k.nama} className="card masuk" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <div><b>{k.nama}</b><div className="mu">{k.jumlah_lowongan} lowongan{k.aktif ? '' : ' - nonaktif'}</div></div>
+          <button className="sec" style={{ width: 'auto', margin: 0 }} onClick={() => aksi('admin_set_kategori', { p_nama: k.nama, p_aktif: !k.aktif }, muatKat)}>{k.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button>
         </div>))}</>}
     {tab === 'laporan' && (laporan.length === 0 ? <p className="mu">Belum ada laporan.</p> : laporan.map(l => (
       <div key={l.id} className="card masuk">
