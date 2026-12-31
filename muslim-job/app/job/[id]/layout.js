@@ -11,7 +11,7 @@ async function ambilJob(id) {
   } catch { return null; }
 }
 export async function generateMetadata({ params }) {
-  const j = await ambilJob(params.id);
+  const j = await ambilJob((await params).id);
   if (!j) return { title: 'Lowongan' };
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const gambar = j.poster_path ? `${base}/storage/v1/object/public/poster/${j.poster_path}` : '/logo.png';
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }) {
   return { title: judul, description: deskripsi, alternates: { canonical: `/job/${j.id}` }, openGraph: { title: judul, description: deskripsi, images: [gambar] } };
 }
 export default async function Layout({ children, params }) {
-  const j = await ambilJob(params.id);
+  const j = await ambilJob((await params).id);
   let ld = null;
   if (j) {
     const deskripsi = [j.tanggung_jawab, j.syarat, j.fasilitas].filter(Boolean).join('\n\n') || j.judul;
