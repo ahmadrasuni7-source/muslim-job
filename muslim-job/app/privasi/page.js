@@ -7,7 +7,7 @@ export default function Privasi() {
     <p><b>Tujuan penggunaan:</b> menjalankan layanan, yaitu menampilkan lowongan, mengirim lamaran, dan memungkinkan lembaga menghubungi pelamar. Kami juga dapat mengirim notifikasi penting ke email Anda (misalnya lamaran baru dan perubahan status), yang dapat dimatikan di halaman Profil.</p>
     <p><b>Siapa yang melihat data Anda:</b></p>
     <ul style={{ lineHeight: 1.7 }}>
-      <li>Pelamar: profil Anda dilihat lembaga yang Anda lamar. Jika opsi tampil profil aktif, akun lembaga juga dapat menemukan profil Anda di pencarian ustadz. Nomor WA hanya dibuka oleh lembaga saat mereka memintanya.</li>
+      <li>Pelamar: profil Anda dilihat lembaga yang Anda lamar. Jika opsi tampil profil aktif, akun lembaga juga dapat menemukan profil Anda di pencarian ustadz, termasuk melihat foto dan CV Anda walaupun Anda belum melamar. Nomor WA hanya dibuka oleh lembaga saat mereka memintanya.</li>
       <li>Lembaga: nomor WA lowongan dapat dilihat pelamar yang login.</li>
       <li>Admin Muslim Job dapat melihat data akun untuk moderasi dan keamanan.</li>
     </ul>

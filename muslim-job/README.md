@@ -2,7 +2,8 @@
 
 ## 1. Supabase
 1. Buat proyek di supabase.com.
-2. SQL Editor > New query > tempel isi `supabase/schema.sql` > Run.
+2. SQL Editor > New query > jalankan satu per satu, berurutan: `supabase/schema.sql`, lalu `migrasi-v2.sql` sampai `migrasi-v17.sql` (v2, v3, ... v9, v10, ... v17). Jika ada yang error, berhenti dan perbaiki dulu.
+   Database yang sudah berjalan (sampai v16) cukup menjalankan `migrasi-v17.sql`.
 3. Settings > API: salin Project URL dan anon key.
 4. Authentication > Providers > Email. Untuk uji coba, matikan "Confirm email".
 

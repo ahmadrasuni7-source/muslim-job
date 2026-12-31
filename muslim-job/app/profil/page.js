@@ -43,10 +43,13 @@ export default function Profil() {
     if (!f.nama.trim()) return setMsg('Nama wajib diisi.');
     setSt('proses');
     const payload = { ...f, wa: nomorWa(f.wa), wa_lain: f.wa_lain.map(nomorWa).filter(Boolean) };
-    const { error } = await supabase.rpc('simpan_profil_lengkap', { p: payload });
-    if (!error) await supabase.rpc('simpan_profil_tambahan', { p: { status_nikah: f.status_nikah, lembaga_asal: f.lembaga_asal } });
-    if (!error && role === 'ustadz') await supabase.rpc('atur_tampil', { p_tampil: !!f.tampil });
-    setMsg(error ? error.message : 'Profil tersimpan.');
+    let error;
+    try {
+      ({ error } = await supabase.rpc('simpan_profil_lengkap', { p: payload }));
+      if (!error) ({ error } = await supabase.rpc('simpan_profil_tambahan', { p: { status_nikah: f.status_nikah, lembaga_asal: f.lembaga_asal } }));
+      if (!error && role === 'ustadz') ({ error } = await supabase.rpc('atur_tampil', { p_tampil: !!f.tampil }));
+    } catch (e) { error = e; }
+    setMsg(error ? `Profil belum tersimpan seluruhnya: ${error.message}. Coba simpan lagi.` : 'Profil tersimpan.');
     setSt(error ? 'diam' : 'ok'); setTimeout(() => setSt('diam'), 1800);
   };
   const ajukan = async () => {

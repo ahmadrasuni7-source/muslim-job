@@ -20,8 +20,8 @@ export default function CariUstadz() {
     if (!ok) return;
     (async () => {
       const { data, error } = await supabase.rpc('cari_ustadz', { p_daerah: d, p_q: q, p_kemampuan: km, p_status: sn });
-      if (error) return setMsg(error.message);
-      setList(data || []);
+      if (error) { setList(undefined); return setMsg('Gagal memuat data ustadz: ' + error.message); }
+      setMsg(''); setList(data || []);
       const [foto, cv] = await Promise.all([urlBerkas('foto', (data || []).map(x => x.foto_path)), urlBerkas('cv', (data || []).map(x => x.cv_path))]);
       setBerkas({ foto, cv });
     })();

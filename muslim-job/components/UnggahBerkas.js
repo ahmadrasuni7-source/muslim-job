@@ -41,7 +41,7 @@ export default function UnggahBerkas({ jenis, path, onChange }) {
         <span className="mu">{path ? 'Foto terpasang' : 'Belum ada foto'}</span></div>}
       {!foto && path && url && <p style={{ margin: '0 0 6px' }}><a href={url} target="_blank" rel="noopener noreferrer"><u>Lihat CV yang terunggah</u></a></p>}
       <input type="file" accept={foto ? 'image/*' : 'application/pdf'} onChange={pilih} disabled={sibuk} style={{ margin: 0 }} />
-      <p className="mu" style={{ margin: '4px 0 0' }}>{sibuk ? 'Mengunggah...' : foto ? 'Gambar dikecilkan otomatis. Tekan Simpan profil setelah memilih.' : 'PDF, maksimal 3 MB. Tekan Simpan profil setelah memilih.'}</p>
+      <p className="mu" style={{ margin: '4px 0 0' }}>{sibuk ? 'Mengunggah...' : foto ? 'Gambar dikecilkan otomatis. Tekan Simpan profil setelah memilih.' : 'PDF, maksimal 3 MB. CV dapat dilihat lembaga. Tekan Simpan profil setelah memilih.'}</p>
       {path && !sibuk && <button type="button" className="sec" onClick={() => onChange('')}>{foto ? 'Hapus foto' : 'Hapus CV'}</button>}
       {msg && <p className="err">{msg}</p>}
     </div>);

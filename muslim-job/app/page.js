@@ -18,6 +18,7 @@ const Bintang = () => (
     <path d="M50 2l9 22 23-9-9 23 22 9-22 9 9 23-23-9-9 22-9-22-23 9 9-23-22-9 22-9-9-23 23 9z" /></svg>);
 export default function Beranda() {
   const [q, setQ] = useState(''); const [f, setF] = useState(AWAL); const [list, setList] = useState(null); const [stat, setStat] = useState(null); const [profil, setProfil] = useState(null); const kategori = useKategori();
+  const [gagal, setGagal] = useState(false); const [ulang, setUlang] = useState(0);
   const set = k => v => setF({ ...f, [k]: v });
   const aktif = JSON.stringify(f) !== JSON.stringify(AWAL);
   useEffect(() => {
@@ -30,6 +31,7 @@ export default function Beranda() {
   }, []);
   useEffect(() => { supabase.rpc('statistik_publik').then(({ data }) => setStat(data?.[0] || null)); }, []);
   useEffect(() => {
+    let batal = false; setGagal(false);
     let r = supabase.from('jobs_public').select('*').order('created_at', { ascending: false }).limit(50);
     if (f.daerah) r = r.eq('daerah', f.daerah);
     if (f.kategori) r = r.eq('kategori', f.kategori);
@@ -40,8 +42,12 @@ export default function Beranda() {
     if (f.jauh) r = r.eq('jarak_jauh', true);
     if (f.verif) r = r.eq('verified', true);
     if (q) r = r.or(`judul.ilike.%${q}%,kota.ilike.%${q}%`);
-    r.then(({ data }) => setList(data || []));
-  }, [q, f]);
+    r.then(({ data, error }) => {
+      if (batal) return;
+      if (error) { setGagal(true); setList(undefined); } else setList(data || []);
+    });
+    return () => { batal = true; };
+  }, [q, f, ulang]);
   return (<>
     <div className="hero">
       <Bintang />
@@ -72,6 +78,8 @@ export default function Beranda() {
       {aktif && <button className="chip" onClick={() => setF(AWAL)}>Hapus filter</button>}
     </div>
     {list === null && [0, 1, 2].map(i => <div key={i} className="card skel" style={{ height: 104 }} />)}
+    {gagal && <div className="card"><p className="err">Gagal memuat lowongan. Periksa koneksi internet Anda.</p>
+      <button className="sec" onClick={() => { setList(null); setUlang(ulang + 1); }}>Coba lagi</button></div>}
     {list?.length === 0 && <p className="mu">Belum ada lowongan yang cocok. Coba ubah filter.</p>}
     {list?.map((j, i) => (
       <Link key={j.id} href={`/job/${j.id}`} className="card masuk" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>

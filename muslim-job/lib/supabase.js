@@ -5,7 +5,7 @@ export const DAERAH = ['Aceh','Sumatera Utara','Sumatera Barat','Riau','Kepulaua
 export const JENIS_KERJA = ['Penuh waktu','Paruh waktu','Kontrak','Sementara','Freelance','Relawan'];
 export const STATUS = ['Applied','Reviewed','Shortlisted','Interview','Accepted','Rejected','Hired'];
 export const STATUS_LABEL = { Applied: 'Terkirim', Reviewed: 'Ditinjau', Shortlisted: 'Masuk daftar pilihan', Interview: 'Diundang wawancara', Accepted: 'Diterima', Rejected: 'Tidak dilanjutkan', Hired: 'Mulai bekerja' };
-export const KONTAK_ADMIN = 'ISI-KONTAK-ADMIN-DI-SINI';
+export const KONTAK_ADMIN = 'muslim.job7@gmail.com';
 export const paramLowongan = f => ({ p_judul: f.judul, p_kategori: f.kategori, p_daerah: f.daerah, p_kota: f.kota, p_jenis_kerja: f.jenis_kerja,
   p_jumlah: Number(f.jumlah) || 1, p_gaji: f.gaji, p_tanggung_jawab: f.tanggung_jawab, p_syarat: f.syarat, p_fasilitas: f.fasilitas,
   p_jarak_jauh: !!f.jarak_jauh, p_gaji_min: f.gaji_min === '' || f.gaji_min == null ? null : Number(f.gaji_min), p_gaji_max: f.gaji_max === '' || f.gaji_max == null ? null : Number(f.gaji_max), p_fasilitas_tag: f.fasilitas_tag || [], p_poster: f.poster_path || null, p_link_daftar: f.link_daftar || null, p_batas: f.batas_daftar || null, p_wa: f.wa });
