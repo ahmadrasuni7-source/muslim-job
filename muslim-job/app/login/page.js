@@ -9,7 +9,7 @@ export default function Login() {
   const [nama, setNama] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [msg, setMsg] = useState('');
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('daftar') === 'lembaga') { setDaftar(true); setRole('yayasan'); }
+    if (params.get('daftar') === 'lembaga') { setDaftar(true); setRole('yayasan'); } else if (params.get('daftar') === 'ustadz') { setDaftar(true); setRole('ustadz'); }
   }, []);
   const kirim = async () => {
     setMsg('');
