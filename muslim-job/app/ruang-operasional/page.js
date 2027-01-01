@@ -117,7 +117,7 @@ export default function RuangOperasional() {
   const [notice, setNotice] = useState('');
   const [candidateSearch, setCandidateSearch] = useState('');
   const [showCandidateForm, setShowCandidateForm] = useState(false);
-  const [candidate, setCandidate] = useState({ name: '', profession: 'Guru Al-Qur'an', province: '', city: '', contact: '', education: '', experience: '', source: 'WhatsApp', status: 'Baru masuk', note: '' });
+  const [candidate, setCandidate] = useState({ name: '', profession: "Guru Al-Qur'an", province: '', city: '', contact: '', education: '', experience: '', source: 'WhatsApp', status: 'Baru masuk', note: '' });
 
   useEffect(() => {
     let aktif = true;
