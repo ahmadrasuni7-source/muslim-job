@@ -58,7 +58,7 @@ export default function Admin() {
     <input placeholder="Cari nama, email, atau kabupaten" value={q} onChange={e => setQ(e.target.value)} />
     <select value={d} onChange={e => setD(e.target.value)}><option value="">Daerah</option>{DAERAH.map(x => <option key={x}>{x}</option>)}</select></>);
   return (<>
-    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}><h2>Admin</h2><Link href="/admin/rekrutmen"><button style={{width:'auto'}}>Ruang Rekrutmen →</button></Link></div>
+    <div className="op-admin-entry"><h2>Admin</h2><Link href="/ruang-operasional">Ruang operasional pribadi ↗</Link></div>
     <div className="chips">{TAB.map(([k, n]) => <button key={k} className={`chip${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>
       {k === 'laporan' ? `Laporan (${laporan.filter(l => l.status === 'baru').length})` : n}</button>)}</div>
     {msg && <p className="err">{msg}</p>}
