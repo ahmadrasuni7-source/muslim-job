@@ -11,7 +11,7 @@ const STATUS = ['Belum dihubungi', 'Sudah dihubungi', 'Merespons', 'Tertarik', '
 const JENIS = ['Masjid', 'Pesantren', 'Sekolah Islam', 'Yayasan', 'Organisasi', 'Perusahaan Muslim', 'Lainnya'];
 const today = () => new Date().toISOString().slice(0, 10);
 const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-const empty = () => ({ institutions: [], tasks: [], targets: TARGET_DEFAULT });
+const empty = () => ({ institutions: [], tasks: [], candidates: [], targets: TARGET_DEFAULT });
 
 function readLocal() {
   try {
@@ -95,6 +95,8 @@ function downloadExcel(data) {
   addSheet('Database Lembaga', institutions, ['No','Nama Lembaga','Jenis Lembaga','Kota / Kabupaten','Kontak / Akun Tujuan','Saluran Kontak','Tautan Sumber','Status','Tanggal Tindak Lanjut','Lowongan Terpublikasi','Catatan','Tanggal Dicatat','Terakhir Diperbarui']);
   addSheet('Tugas', tasks, ['No','Nama Tugas','Kategori','Tanggal Jatuh Tempo','Status','Catatan','Tanggal Dibuat']);
   addSheet('Target 30 Hari', targets, ['Indikator','Target','Realisasi','Pencapaian (%)']);
+  const candidates = (data.candidates || []).map((x, i) => ({ 'No': i + 1, 'Nama': x.name || '', 'Profesi': x.profession || '', 'Provinsi': x.province || '', 'Kota': x.city || '', 'Kontak': x.contact || '', 'Pendidikan': x.education || '', 'Pengalaman': x.experience || '', 'Sumber': x.source || '', 'Status': x.status || '', 'Catatan': x.note || '' }));
+  addSheet('Rekrutmen Kandidat', candidates, ['No','Nama','Profesi','Provinsi','Kota','Kontak','Pendidikan','Pengalaman','Sumber','Status','Catatan']);
   XLSX.writeFile(wb, `Muslim-Job-Ruang-Operasional-${today()}.xlsx`);
 }
 
@@ -113,6 +115,9 @@ export default function RuangOperasional() {
   const [targetEdit, setTargetEdit] = useState(false);
   const [targetsDraft, setTargetsDraft] = useState(TARGET_DEFAULT);
   const [notice, setNotice] = useState('');
+  const [candidateSearch, setCandidateSearch] = useState('');
+  const [showCandidateForm, setShowCandidateForm] = useState(false);
+  const [candidate, setCandidate] = useState({ name: '', profession: 'Guru Al-Qur'an', province: '', city: '', contact: '', education: '', experience: '', source: 'WhatsApp', status: 'Baru masuk', note: '' });
 
   useEffect(() => {
     let aktif = true;
@@ -141,6 +146,15 @@ export default function RuangOperasional() {
     setInstitution({ name: '', type: 'Pesantren', city: '', contact: '', channel: 'Instagram', source: '', status: STATUS[0], followup: '', note: '' });
     setShowForm(false); setNotice('Lembaga ditambahkan ke pendataan lokal.');
   };
+  const addCandidate = e => {
+    e.preventDefault();
+    if (!candidate.name.trim()) return;
+    setData(d => ({ ...d, candidates: [{ ...candidate, id: uid(), createdAt: new Date().toISOString() }, ...(d.candidates || [])] }));
+    setCandidate({ name: '', profession: 'Guru Al-Qur\'an', province: '', city: '', contact: '', education: '', experience: '', source: 'WhatsApp', status: 'Baru masuk', note: '' });
+    setShowCandidateForm(false);
+    setNotice('Kandidat ditambahkan ke database rekrutmen lokal.');
+  };
+  const updateCandidate = (id, patch) => setData(d => ({ ...d, candidates: (d.candidates || []).map(x => x.id === id ? { ...x, ...patch } : x) }));
   const addTask = e => {
     e.preventDefault();
     if (!task.title.trim()) return;
@@ -184,7 +198,7 @@ export default function RuangOperasional() {
     {notice && <div className="op-notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Tutup">×</button></div>}
 
     <div className="op-tabs">
-      {[['ringkasan','Ringkasan'],['lembaga','Database lembaga'],['tugas','Tugas'],['target','Target']].map(([k, label]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{label}</button>)}
+      {[['ringkasan','Ringkasan'],['lembaga','Database lembaga'],['tugas','Tugas'],['target','Target'],['rekrutmen','Rekrutmen Ustaz']].map(([k, label]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{label}</button>)}
     </div>
 
     {tab === 'ringkasan' && <>
@@ -239,6 +253,41 @@ export default function RuangOperasional() {
       <div className="op-section-title"><div><span className="op-eyebrow">RENCANA KERJA</span><h2>Tugas dan tindak lanjut</h2></div><button className="op-primary" onClick={()=>setShowTaskForm(v=>!v)}>＋ Tambah tugas</button></div>
       {showTaskForm && <form className="op-form op-card" onSubmit={addTask}><h3>Tugas baru</h3><label>Nama tugas *<input required value={task.title} onChange={e=>setTask({...task,title:e.target.value})} placeholder="Contoh: Hubungi 5 pesantren" /></label><div className="op-form-grid"><label>Tanggal<input type="date" value={task.due} onChange={e=>setTask({...task,due:e.target.value})}/></label><label>Kategori<select value={task.category} onChange={e=>setTask({...task,category:e.target.value})}><option>Pendataan</option><option>Kontak lembaga</option><option>Konten promosi</option><option>Evaluasi</option><option>Lainnya</option></select></label></div><label>Catatan<input value={task.note} onChange={e=>setTask({...task,note:e.target.value})} placeholder="Opsional" /></label><div className="op-actions"><button type="button" className="op-secondary" onClick={()=>setShowTaskForm(false)}>Batal</button><button className="op-primary">Simpan tugas</button></div></form>}
       {data.tasks.length === 0 ? <div className="op-empty"><span>✦</span><b>Belum ada tugas</b><p>Tambahkan tugas kecil agar progres tetap terarah.</p><button onClick={()=>setShowTaskForm(true)}>＋ Buat tugas</button></div> : data.tasks.map(t=><div className={`op-task op-card${t.done?' done':''}`} key={t.id}><label className="op-task-check"><input type="checkbox" checked={t.done} onChange={e=>setData(d=>({...d,tasks:d.tasks.map(z=>z.id===t.id?{...z,done:e.target.checked}:z)}))}/><span><b>{t.title}</b><small>{t.category} · {t.due ? new Date(`${t.due}T00:00:00`).toLocaleDateString('id-ID') : 'Tanpa tanggal'}</small>{t.note && <em>{t.note}</em>}</span></label><button className="op-delete" onClick={()=>{if(confirm('Hapus tugas ini?'))setData(d=>({...d,tasks:d.tasks.filter(z=>z.id!==t.id)}));}}>×</button></div>)}
+    </>}
+
+    {tab === 'rekrutmen' && <>
+      <div className="op-section-title"><div><span className="op-eyebrow">DATABASE KANDIDAT</span><h2>Rekrutmen tenaga pendidik Islam</h2></div><button className="op-primary" onClick={() => setShowCandidateForm(v => !v)}>＋ Tambah kandidat</button></div>
+      <div className="op-stat-grid">
+        <div className="op-stat"><span>Total kandidat</span><b>{(data.candidates || []).length}</b><small>Seluruh profesi</small></div>
+        <div className="op-stat"><span>Baru masuk</span><b>{(data.candidates || []).filter(x => x.status === 'Baru masuk').length}</b><small>Perlu ditinjau</small></div>
+        <div className="op-stat"><span>Siap melamar</span><b>{(data.candidates || []).filter(x => x.status === 'Siap melamar').length}</b><small>Profil siap ditawarkan</small></div>
+        <div className="op-stat"><span>Sudah bekerja</span><b>{(data.candidates || []).filter(x => x.status === 'Sudah bekerja').length}</b><small>Status kandidat</small></div>
+      </div>
+      <div className="op-local-warning"><span>ⓘ</span><div><b>Database kandidat terpisah</b><br />Data ini hanya untuk catatan operasional di browser ini. Pendaftaran resmi, verifikasi akun, dan profil pencari kerja tetap dikelola melalui sistem utama Muslim Job. Jangan memasukkan data pribadi tanpa persetujuan kandidat.</div></div>
+      {showCandidateForm && <form className="op-form op-card" onSubmit={addCandidate}>
+        <h3>Catat calon pencari kerja</h3>
+        <label>Nama lengkap *<input required value={candidate.name} onChange={e=>setCandidate({...candidate,name:e.target.value})} placeholder="Nama kandidat" /></label>
+        <div className="op-form-grid">
+          <label>Profesi<select value={candidate.profession} onChange={e=>setCandidate({...candidate,profession:e.target.value})}>{['Guru Al-Qur\'an','Guru Tahfidz','Guru Tahsin','Guru PAI','Guru Madrasah','Ustaz / Ustazah','Dai / Mubaligh','Imam Masjid','Muadzin','Musyrif / Musyrifah','Guru Bahasa Arab','Tenaga pendidikan lainnya'].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Provinsi<input value={candidate.province} onChange={e=>setCandidate({...candidate,province:e.target.value})} placeholder="Provinsi" /></label>
+          <label>Kota / kabupaten<input value={candidate.city} onChange={e=>setCandidate({...candidate,city:e.target.value})} placeholder="Kota / kabupaten" /></label>
+          <label>Kontak (atas persetujuan)<input value={candidate.contact} onChange={e=>setCandidate({...candidate,contact:e.target.value})} placeholder="WhatsApp / email" /></label>
+          <label>Pendidikan<input value={candidate.education} onChange={e=>setCandidate({...candidate,education:e.target.value})} placeholder="Pendidikan terakhir" /></label>
+          <label>Pengalaman<input value={candidate.experience} onChange={e=>setCandidate({...candidate,experience:e.target.value})} placeholder="Contoh: 2 tahun mengajar" /></label>
+          <label>Sumber kandidat<select value={candidate.source} onChange={e=>setCandidate({...candidate,source:e.target.value})}>{['WhatsApp','Instagram','Facebook','Pesantren','Kampus','Referensi teman','Lainnya'].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Status<select value={candidate.status} onChange={e=>setCandidate({...candidate,status:e.target.value})}>{['Baru masuk','Perlu dilengkapi','Siap melamar','Sudah melamar','Sudah bekerja','Tidak aktif'].map(x=><option key={x}>{x}</option>)}</select></label>
+        </div>
+        <label>Catatan<textarea rows="2" value={candidate.note} onChange={e=>setCandidate({...candidate,note:e.target.value})} placeholder="Catatan singkat dan relevan" /></label>
+        <div className="op-actions"><button type="button" className="op-secondary" onClick={()=>setShowCandidateForm(false)}>Batal</button><button className="op-primary">Simpan kandidat</button></div>
+      </form>}
+      <div className="op-filter"><input placeholder="Cari nama, profesi, atau provinsi..." value={candidateSearch} onChange={e=>setCandidateSearch(e.target.value)} /><select aria-label="Filter kandidat" onChange={e=>setCandidateSearch(e.target.value === 'Semua' ? '' : e.target.value)}><option>Semua</option><option>Baru masuk</option><option>Perlu dilengkapi</option><option>Siap melamar</option><option>Sudah melamar</option><option>Sudah bekerja</option><option>Tidak aktif</option></select></div>
+      {(data.candidates || []).filter(x => `${x.name} ${x.profession} ${x.province} ${x.city} ${x.status}`.toLowerCase().includes(candidateSearch.toLowerCase())).length === 0 ? <div className="op-empty"><span>✦</span><b>Belum ada kandidat tercatat</b><p>Mulai kumpulkan calon guru, ustaz, pengajar Al-Qur'an, imam, dan tenaga pendidikan Islam dari seluruh Indonesia.</p><button onClick={()=>setShowCandidateForm(true)}>＋ Tambah kandidat pertama</button></div> : (data.candidates || []).filter(x => `${x.name} ${x.profession} ${x.province} ${x.city} ${x.status}`.toLowerCase().includes(candidateSearch.toLowerCase())).map(x=><article className="op-institution op-card" key={x.id}>
+        <div className="op-institution-top"><div><b>{x.name}</b><span>{x.profession}{x.city || x.province ? ` · ${[x.city,x.province].filter(Boolean).join(', ')}` : ''}</span></div><button className="op-delete" aria-label={`Hapus ${x.name}`} onClick={()=>{if(confirm(`Hapus catatan kandidat ${x.name}?`))setData(d=>({...d,candidates:(d.candidates || []).filter(y=>y.id!==x.id)}));}}>×</button></div>
+        <div className="op-meta">{x.education || 'Pendidikan belum dicatat'}{x.experience ? ` · ${x.experience}` : ''}{x.source ? ` · Sumber: ${x.source}` : ''}</div>
+        {x.contact && <div className="op-meta">Kontak: {x.contact}</div>}
+        <div className="op-institution-bottom"><select aria-label={`Status kandidat ${x.name}`} value={x.status} onChange={e=>updateCandidate(x.id,{status:e.target.value})}>{['Baru masuk','Perlu dilengkapi','Siap melamar','Sudah melamar','Sudah bekerja','Tidak aktif'].map(s=><option key={s}>{s}</option>)}</select><span className="op-muted">Ditambahkan {x.createdAt ? new Date(x.createdAt).toLocaleDateString('id-ID') : ''}</span></div>
+        {x.note && <p className="op-note">{x.note}</p>}
+      </article>)}
     </>}
 
     {tab === 'target' && <>
