@@ -45,11 +45,22 @@ export default function GabungLembaga() {
         <Link className="gabung-link" href="/login">Sudah punya akun? Masuk</Link>
       </div>
       <div className="gabung-trust"><span>✓</span> Gratis mendaftar <span>·</span> <span>✓</span> Gratis publikasi lowongan <span>·</span> <span>✓</span> Ditinjau admin</div>
-      <div className="gabung-hero-art" aria-hidden="true">
-        <div className="gabung-art-main"><div className="gabung-art-symbol">م</div><b>Muslim Job</b><small>Menghubungkan potensi, membuka kesempatan.</small></div>
-        <div className="gabung-art-chip gabung-chip-a">Masjid & pesantren</div>
-        <div className="gabung-art-chip gabung-chip-b">Sekolah & yayasan</div>
-        <div className="gabung-art-chip gabung-chip-c">Perusahaan Muslim</div>
+      <div className="gabung-hero-art" aria-label="Ilustrasi masjid sebagai simbol jaringan lembaga Muslim">
+        <div className="gabung-art-glow" />
+        <span className="gabung-art-star gabung-star-one">✦</span>
+        <span className="gabung-art-star gabung-star-two">✧</span>
+        <span className="gabung-art-star gabung-star-three">✦</span>
+        <div className="gabung-mosque-scene" aria-hidden="true">
+          <div className="gabung-minaret gabung-minaret-left"><i /></div>
+          <div className="gabung-minaret gabung-minaret-right"><i /></div>
+          <div className="gabung-mosque-building">
+            <div className="gabung-mosque-dome"><span>☾</span></div>
+            <div className="gabung-mosque-roof" />
+            <div className="gabung-mosque-body"><i /><i /><i /><div className="gabung-mosque-door" /></div>
+          </div>
+        </div>
+        <div className="gabung-art-caption"><strong>Muslim Job</strong><span>Menghubungkan lembaga dan talenta Muslim</span></div>
+        <div className="gabung-art-tags"><span>Masjid & pesantren</span><span>Sekolah & yayasan</span><span>Perusahaan Muslim</span></div>
       </div>
     </section>
 
