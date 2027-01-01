@@ -1,12 +1,16 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
 export default function Login() {
   const router = useRouter();
   const [daftar, setDaftar] = useState(false); const [role, setRole] = useState('ustadz');
   const [nama, setNama] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [msg, setMsg] = useState('');
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('daftar') === 'lembaga') { setDaftar(true); setRole('yayasan'); }
+  }, []);
   const kirim = async () => {
     setMsg('');
     const r = daftar
