@@ -8,17 +8,19 @@ import * as XLSX from 'xlsx';
 const KEY = 'muslimjob_operasional_v1';
 const TARGET_DEFAULT = { prospek: 100, kontak: 30, respon: 10, daftar: 10, terverifikasi: 5, lowongan: 5 };
 const STATUS = ['Belum dihubungi', 'Sudah dihubungi', 'Merespons', 'Tertarik', 'Sudah mendaftar', 'Terverifikasi', 'Tidak berminat'];
+const USTAD_STATUS = ['Belum dihubungi', 'Sudah dihubungi', 'Merespons', 'Bersedia membagikan', 'Sudah mendaftar', 'Terverifikasi', 'Tidak merespons'];
+const USTAD_PROFESI = ['Ustaz', 'Ustazah', 'Guru Al-Qur’an', 'Guru tahfidz', 'Pengajar diniyah', 'Guru PAI', 'Musyrif', 'Musyrifah', 'Imam', 'Muadzin', 'Lainnya'];
 const JENIS = ['Masjid', 'Pesantren', 'Sekolah Islam', 'Yayasan', 'Organisasi', 'Perusahaan Muslim', 'Lainnya'];
 const today = () => new Date().toISOString().slice(0, 10);
 const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-const empty = () => ({ institutions: [], tasks: [], candidates: [], targets: TARGET_DEFAULT });
+const empty = () => ({ institutions: [], ustadz: [], tasks: [], targets: TARGET_DEFAULT });
 
 function readLocal() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return empty();
     const parsed = JSON.parse(raw);
-    return { ...empty(), ...parsed, institutions: parsed.institutions || [], tasks: parsed.tasks || [], targets: { ...TARGET_DEFAULT, ...(parsed.targets || {}) } };
+    return { ...empty(), ...parsed, institutions: parsed.institutions || [], ustadz: parsed.ustadz || [], tasks: parsed.tasks || [], targets: { ...TARGET_DEFAULT, ...(parsed.targets || {}) } };
   } catch { return empty(); }
 }
 
@@ -56,6 +58,12 @@ function downloadExcel(data) {
     'Catatan': x.note || '',
     'Tanggal Dibuat': x.createdAt ? new Date(x.createdAt).toLocaleString('id-ID') : '',
   }));
+  const ustadz = (data.ustadz || []).map((x, i) => ({
+    'No': i + 1, 'Nama komunitas / akun': x.name || '', 'Jenis komunitas': x.type || '',
+    'Provinsi / wilayah': x.city || '', 'Akun Instagram / kontak admin': x.contact || '',
+    'Saluran': x.channel || '', 'Tautan akun': x.source || '', 'Status': x.status || '',
+    'Tanggal tindak lanjut': x.followup || '', 'Perkiraan jangkauan anggota': x.reach || '', 'Catatan': x.note || '',
+  }));
   const targetLabels = [
     ['prospek', 'Lembaga potensial dicatat'],
     ['kontak', 'Lembaga dihubungi'],
@@ -92,11 +100,10 @@ function downloadExcel(data) {
     XLSX.utils.book_append_sheet(wb, ws, name);
   };
   addSheet('Ringkasan', summary);
+  addSheet('Database Komunitas Ustaz', ustadz, ['No','Nama komunitas / akun','Jenis komunitas','Provinsi / wilayah','Akun Instagram / kontak admin','Saluran','Tautan akun','Status','Tanggal tindak lanjut','Perkiraan jangkauan anggota','Catatan']);
   addSheet('Database Lembaga', institutions, ['No','Nama Lembaga','Jenis Lembaga','Kota / Kabupaten','Kontak / Akun Tujuan','Saluran Kontak','Tautan Sumber','Status','Tanggal Tindak Lanjut','Lowongan Terpublikasi','Catatan','Tanggal Dicatat','Terakhir Diperbarui']);
   addSheet('Tugas', tasks, ['No','Nama Tugas','Kategori','Tanggal Jatuh Tempo','Status','Catatan','Tanggal Dibuat']);
   addSheet('Target 30 Hari', targets, ['Indikator','Target','Realisasi','Pencapaian (%)']);
-  const candidates = (data.candidates || []).map((x, i) => ({ 'No': i + 1, 'Nama': x.name || '', 'Profesi': x.profession || '', 'Provinsi': x.province || '', 'Kota': x.city || '', 'Kontak': x.contact || '', 'Pendidikan': x.education || '', 'Pengalaman': x.experience || '', 'Sumber': x.source || '', 'Status': x.status || '', 'Catatan': x.note || '' }));
-  addSheet('Rekrutmen Kandidat', candidates, ['No','Nama','Profesi','Provinsi','Kota','Kontak','Pendidikan','Pengalaman','Sumber','Status','Catatan']);
   XLSX.writeFile(wb, `Muslim-Job-Ruang-Operasional-${today()}.xlsx`);
 }
 
@@ -106,6 +113,9 @@ export default function RuangOperasional() {
   const [authorized, setAuthorized] = useState(null);
   const router = useRouter();
   const [tab, setTab] = useState('ringkasan');
+  const [section, setSection] = useState(null);
+  const [showUstadzForm, setShowUstadzForm] = useState(false);
+  const [ustadzForm, setUstadzForm] = useState({ name: '', type: 'Komunitas ustaz', city: '', contact: '', channel: 'Instagram', source: '', status: USTAD_STATUS[0], followup: '', reach: '', note: '' });
   const [showForm, setShowForm] = useState(false);
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [filter, setFilter] = useState('Semua');
@@ -115,9 +125,6 @@ export default function RuangOperasional() {
   const [targetEdit, setTargetEdit] = useState(false);
   const [targetsDraft, setTargetsDraft] = useState(TARGET_DEFAULT);
   const [notice, setNotice] = useState('');
-  const [candidateSearch, setCandidateSearch] = useState('');
-  const [showCandidateForm, setShowCandidateForm] = useState(false);
-  const [candidate, setCandidate] = useState({ name: '', profession: "Guru Al-Qur'an", province: '', city: '', contact: '', education: '', experience: '', source: 'WhatsApp', status: 'Baru masuk', note: '' });
 
   useEffect(() => {
     let aktif = true;
@@ -146,15 +153,20 @@ export default function RuangOperasional() {
     setInstitution({ name: '', type: 'Pesantren', city: '', contact: '', channel: 'Instagram', source: '', status: STATUS[0], followup: '', note: '' });
     setShowForm(false); setNotice('Lembaga ditambahkan ke pendataan lokal.');
   };
-  const addCandidate = e => {
+  const addUstadz = e => {
     e.preventDefault();
-    if (!candidate.name.trim()) return;
-    setData(d => ({ ...d, candidates: [{ ...candidate, id: uid(), createdAt: new Date().toISOString() }, ...(d.candidates || [])] }));
-    setCandidate({ name: '', profession: 'Guru Al-Qur\'an', province: '', city: '', contact: '', education: '', experience: '', source: 'WhatsApp', status: 'Baru masuk', note: '' });
-    setShowCandidateForm(false);
-    setNotice('Kandidat ditambahkan ke database rekrutmen lokal.');
+    if (!ustadzForm.name.trim()) return;
+    setData(d => ({ ...d, ustadz: [{ ...ustadzForm, id: uid(), createdAt: new Date().toISOString() }, ...(d.ustadz || [])] }));
+    setUstadzForm({ name: '', type: 'Komunitas ustaz', city: '', contact: '', channel: 'Instagram', source: '', status: USTAD_STATUS[0], followup: '', reach: '', note: '' });
+    setShowUstadzForm(false); setNotice('Komunitas / akun calon mitra rekrutmen ustaz berhasil dicatat.');
   };
-  const updateCandidate = (id, patch) => setData(d => ({ ...d, candidates: (d.candidates || []).map(x => x.id === id ? { ...x, ...patch } : x) }));
+  const updateUstadz = (id, patch) => setData(d => ({ ...d, ustadz: (d.ustadz || []).map(x => x.id === id ? { ...x, ...patch, updatedAt: new Date().toISOString() } : x) }));
+  const ustadzCounts = {
+    prospek: (data.ustadz || []).filter(x => x.status !== 'Tidak merespons').length,
+    kontak: (data.ustadz || []).filter(x => USTAD_STATUS.indexOf(x.status) >= 1 && x.status !== 'Tidak merespons').length,
+    respon: (data.ustadz || []).filter(x => ['Merespons','Bersedia membagikan','Sudah mendaftar','Terverifikasi'].includes(x.status)).length,
+    daftar: (data.ustadz || []).filter(x => ['Sudah mendaftar','Terverifikasi','Terverifikasi'].includes(x.status)).length,
+  };
   const addTask = e => {
     e.preventDefault();
     if (!task.title.trim()) return;
@@ -197,11 +209,20 @@ export default function RuangOperasional() {
     <div className="op-local-warning"><span>ⓘ</span><div><b>Catatan pribadi di perangkat ini</b><br />Data halaman ini disimpan di browser perangkat ini saja. Tidak masuk ke database Muslim Job, tidak mengubah akun atau lowongan, dan tidak otomatis tersinkron ke perangkat lain.</div></div>
     {notice && <div className="op-notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Tutup">×</button></div>}
 
-    <div className="op-tabs">
-      {[['ringkasan','Ringkasan'],['lembaga','Database lembaga'],['tugas','Tugas'],['target','Target'],['rekrutmen','Rekrutmen Ustaz']].map(([k, label]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{label}</button>)}
-    </div>
+    {!section && <div className="op-section-title"><div><span className="op-eyebrow">PILIH RUANG KERJA</span><h2>Kelola dua jalur operasional</h2></div></div>}
+    {!section && <div className="op-two-cards">
+      <button className="op-card op-mini-card" style={{textAlign:'left',cursor:'pointer',border:'1px solid #d8e4dc'}} onClick={() => {setSection('lembaga');setTab('ringkasan');}}>
+        <span className="op-eyebrow">RUANG 01</span><b style={{fontSize:22}}>Lembaga</b><span>Database pondok, sekolah, yayasan, masjid, pendekatan dan target pendaftaran lembaga.</span><strong>Buka ruang lembaga →</strong>
+      </button>
+      <button className="op-card op-mini-card" style={{textAlign:'left',cursor:'pointer',border:'1px solid #d8e4dc'}} onClick={() => {setSection('ustadz');setTab('ringkasan');}}>
+        <span className="op-eyebrow">RUANG 02</span><b style={{fontSize:22}}>Ustaz & Komunitas</b><span>Database akun Instagram pondok, komunitas ustaz, grup guru Al-Qur’an dan admin komunitas untuk diminta membagikan informasi.</span><strong>Buka ruang rekrutmen ustaz →</strong>
+      </button>
+    </div>}
 
-    {tab === 'ringkasan' && <>
+    {section === 'lembaga' && <>
+      <button className="op-secondary" onClick={() => setSection(null)}>← Kembali ke pilihan ruang</button>
+      <div className="op-tabs">{[['ringkasan','Ringkasan'],['lembaga','Database lembaga'],['tugas','Tugas'],['target','Target']].map(([k, label]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{label}</button>)}</div>
+      {tab === 'ringkasan' && <>
       <div className="op-section-title"><div><span className="op-eyebrow">DASHBOARD</span><h2>Progres pendataan</h2></div><span className="op-date">{new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</span></div>
       <div className="op-stat-grid">
         <div className="op-stat"><span>Total prospek</span><b>{counts.prospek}</b><small>Target {data.targets.prospek} lembaga</small></div>
@@ -255,41 +276,6 @@ export default function RuangOperasional() {
       {data.tasks.length === 0 ? <div className="op-empty"><span>✦</span><b>Belum ada tugas</b><p>Tambahkan tugas kecil agar progres tetap terarah.</p><button onClick={()=>setShowTaskForm(true)}>＋ Buat tugas</button></div> : data.tasks.map(t=><div className={`op-task op-card${t.done?' done':''}`} key={t.id}><label className="op-task-check"><input type="checkbox" checked={t.done} onChange={e=>setData(d=>({...d,tasks:d.tasks.map(z=>z.id===t.id?{...z,done:e.target.checked}:z)}))}/><span><b>{t.title}</b><small>{t.category} · {t.due ? new Date(`${t.due}T00:00:00`).toLocaleDateString('id-ID') : 'Tanpa tanggal'}</small>{t.note && <em>{t.note}</em>}</span></label><button className="op-delete" onClick={()=>{if(confirm('Hapus tugas ini?'))setData(d=>({...d,tasks:d.tasks.filter(z=>z.id!==t.id)}));}}>×</button></div>)}
     </>}
 
-    {tab === 'rekrutmen' && <>
-      <div className="op-section-title"><div><span className="op-eyebrow">DATABASE KANDIDAT</span><h2>Rekrutmen tenaga pendidik Islam</h2></div><button className="op-primary" onClick={() => setShowCandidateForm(v => !v)}>＋ Tambah kandidat</button></div>
-      <div className="op-stat-grid">
-        <div className="op-stat"><span>Total kandidat</span><b>{(data.candidates || []).length}</b><small>Seluruh profesi</small></div>
-        <div className="op-stat"><span>Baru masuk</span><b>{(data.candidates || []).filter(x => x.status === 'Baru masuk').length}</b><small>Perlu ditinjau</small></div>
-        <div className="op-stat"><span>Siap melamar</span><b>{(data.candidates || []).filter(x => x.status === 'Siap melamar').length}</b><small>Profil siap ditawarkan</small></div>
-        <div className="op-stat"><span>Sudah bekerja</span><b>{(data.candidates || []).filter(x => x.status === 'Sudah bekerja').length}</b><small>Status kandidat</small></div>
-      </div>
-      <div className="op-local-warning"><span>ⓘ</span><div><b>Database kandidat terpisah</b><br />Data ini hanya untuk catatan operasional di browser ini. Pendaftaran resmi, verifikasi akun, dan profil pencari kerja tetap dikelola melalui sistem utama Muslim Job. Jangan memasukkan data pribadi tanpa persetujuan kandidat.</div></div>
-      {showCandidateForm && <form className="op-form op-card" onSubmit={addCandidate}>
-        <h3>Catat calon pencari kerja</h3>
-        <label>Nama lengkap *<input required value={candidate.name} onChange={e=>setCandidate({...candidate,name:e.target.value})} placeholder="Nama kandidat" /></label>
-        <div className="op-form-grid">
-          <label>Profesi<select value={candidate.profession} onChange={e=>setCandidate({...candidate,profession:e.target.value})}>{['Guru Al-Qur\'an','Guru Tahfidz','Guru Tahsin','Guru PAI','Guru Madrasah','Ustaz / Ustazah','Dai / Mubaligh','Imam Masjid','Muadzin','Musyrif / Musyrifah','Guru Bahasa Arab','Tenaga pendidikan lainnya'].map(x=><option key={x}>{x}</option>)}</select></label>
-          <label>Provinsi<input value={candidate.province} onChange={e=>setCandidate({...candidate,province:e.target.value})} placeholder="Provinsi" /></label>
-          <label>Kota / kabupaten<input value={candidate.city} onChange={e=>setCandidate({...candidate,city:e.target.value})} placeholder="Kota / kabupaten" /></label>
-          <label>Kontak (atas persetujuan)<input value={candidate.contact} onChange={e=>setCandidate({...candidate,contact:e.target.value})} placeholder="WhatsApp / email" /></label>
-          <label>Pendidikan<input value={candidate.education} onChange={e=>setCandidate({...candidate,education:e.target.value})} placeholder="Pendidikan terakhir" /></label>
-          <label>Pengalaman<input value={candidate.experience} onChange={e=>setCandidate({...candidate,experience:e.target.value})} placeholder="Contoh: 2 tahun mengajar" /></label>
-          <label>Sumber kandidat<select value={candidate.source} onChange={e=>setCandidate({...candidate,source:e.target.value})}>{['WhatsApp','Instagram','Facebook','Pesantren','Kampus','Referensi teman','Lainnya'].map(x=><option key={x}>{x}</option>)}</select></label>
-          <label>Status<select value={candidate.status} onChange={e=>setCandidate({...candidate,status:e.target.value})}>{['Baru masuk','Perlu dilengkapi','Siap melamar','Sudah melamar','Sudah bekerja','Tidak aktif'].map(x=><option key={x}>{x}</option>)}</select></label>
-        </div>
-        <label>Catatan<textarea rows="2" value={candidate.note} onChange={e=>setCandidate({...candidate,note:e.target.value})} placeholder="Catatan singkat dan relevan" /></label>
-        <div className="op-actions"><button type="button" className="op-secondary" onClick={()=>setShowCandidateForm(false)}>Batal</button><button className="op-primary">Simpan kandidat</button></div>
-      </form>}
-      <div className="op-filter"><input placeholder="Cari nama, profesi, atau provinsi..." value={candidateSearch} onChange={e=>setCandidateSearch(e.target.value)} /><select aria-label="Filter kandidat" onChange={e=>setCandidateSearch(e.target.value === 'Semua' ? '' : e.target.value)}><option>Semua</option><option>Baru masuk</option><option>Perlu dilengkapi</option><option>Siap melamar</option><option>Sudah melamar</option><option>Sudah bekerja</option><option>Tidak aktif</option></select></div>
-      {(data.candidates || []).filter(x => `${x.name} ${x.profession} ${x.province} ${x.city} ${x.status}`.toLowerCase().includes(candidateSearch.toLowerCase())).length === 0 ? <div className="op-empty"><span>✦</span><b>Belum ada kandidat tercatat</b><p>Mulai kumpulkan calon guru, ustaz, pengajar Al-Qur'an, imam, dan tenaga pendidikan Islam dari seluruh Indonesia.</p><button onClick={()=>setShowCandidateForm(true)}>＋ Tambah kandidat pertama</button></div> : (data.candidates || []).filter(x => `${x.name} ${x.profession} ${x.province} ${x.city} ${x.status}`.toLowerCase().includes(candidateSearch.toLowerCase())).map(x=><article className="op-institution op-card" key={x.id}>
-        <div className="op-institution-top"><div><b>{x.name}</b><span>{x.profession}{x.city || x.province ? ` · ${[x.city,x.province].filter(Boolean).join(', ')}` : ''}</span></div><button className="op-delete" aria-label={`Hapus ${x.name}`} onClick={()=>{if(confirm(`Hapus catatan kandidat ${x.name}?`))setData(d=>({...d,candidates:(d.candidates || []).filter(y=>y.id!==x.id)}));}}>×</button></div>
-        <div className="op-meta">{x.education || 'Pendidikan belum dicatat'}{x.experience ? ` · ${x.experience}` : ''}{x.source ? ` · Sumber: ${x.source}` : ''}</div>
-        {x.contact && <div className="op-meta">Kontak: {x.contact}</div>}
-        <div className="op-institution-bottom"><select aria-label={`Status kandidat ${x.name}`} value={x.status} onChange={e=>updateCandidate(x.id,{status:e.target.value})}>{['Baru masuk','Perlu dilengkapi','Siap melamar','Sudah melamar','Sudah bekerja','Tidak aktif'].map(s=><option key={s}>{s}</option>)}</select><span className="op-muted">Ditambahkan {x.createdAt ? new Date(x.createdAt).toLocaleDateString('id-ID') : ''}</span></div>
-        {x.note && <p className="op-note">{x.note}</p>}
-      </article>)}
-    </>}
-
     {tab === 'target' && <>
       <div className="op-section-title"><div><span className="op-eyebrow">TARGET OPERASIONAL</span><h2>Target 30 hari pertama</h2></div><button className="op-primary" onClick={()=>{setTargetsDraft(data.targets);setTargetEdit(v=>!v);}}>{targetEdit?'Tutup':'Ubah target'}</button></div>
       <p className="op-muted">Target awal yang bisa Anda sesuaikan. Angka progres dihitung dari catatan lembaga di halaman ini.</p>
@@ -297,7 +283,47 @@ export default function RuangOperasional() {
       <div className="op-card"><span className="op-eyebrow">RITME HARIAN YANG DISARANKAN</span><div className="op-daily"><b>10</b><span>lembaga baru ditemukan</span><b>5</b><span>lembaga dihubungi</span><b>1–2</b><span>konten edukasi / promosi</span></div></div>
     </>}
 
-    <div className="op-footer-actions"><button className="op-primary" onClick={()=>downloadExcel(data)}>↓ Export Excel (.xlsx)</button><button className="op-secondary" onClick={()=>downloadJson(data)}>↓ Ekspor cadangan JSON</button><label className="op-import">↑ Impor cadangan JSON<input type="file" accept="application/json,.json" onChange={importBackup}/></label></div>
-    <p className="op-footnote">Simpan cadangan secara berkala. Menghapus data browser atau berpindah perangkat dapat menghilangkan catatan yang belum diekspor.</p>
+    </>}
+
+    {section === 'ustadz' && <>
+      <button className="op-secondary" onClick={() => setSection(null)}>← Kembali ke pilihan ruang</button>
+      <div className="op-tabs">{[['ringkasan','Ringkasan'],['lembaga','Database komunitas'],['tugas','Panduan DM'],['target','Target']].map(([k,label]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{label}</button>)}</div>
+      {tab === 'ringkasan' && <>
+        <div className="op-section-title"><div><span className="op-eyebrow">REKRUTMEN KANDIDAT</span><h2>Jaringan komunitas ustaz</h2></div><span className="op-date">{new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</span></div>
+        <div className="op-stat-grid">
+          <div className="op-stat"><span>Prospek akun / komunitas</span><b>{ustadzCounts.prospek}</b><small>Target 100 akun</small></div>
+          <div className="op-stat"><span>Sudah dikirimi DM</span><b>{ustadzCounts.kontak}</b><small>Target 50 akun</small></div>
+          <div className="op-stat"><span>Merespons / bersedia</span><b>{ustadzCounts.respon}</b><small>Target 20 respons</small></div>
+          <div className="op-stat"><span>Sudah daftar / terverifikasi</span><b>{ustadzCounts.daftar}</b><small>Target 100 pendaftar kandidat</small></div>
+        </div>
+        <div className="op-card"><span className="op-eyebrow">ALUR PENDEKATAN</span><h3>Rekrutmen melalui akun komunitas</h3>{[['Prospek ditemukan',ustadzCounts.prospek,100],['DM Instagram dikirim',ustadzCounts.kontak,50],['Merespons / bersedia membagikan',ustadzCounts.respon,20],['Pendaftaran tercatat',ustadzCounts.daftar,100]].map(([label,value,target])=><div className="op-progress-row" key={label}><div><span>{label}</span><b>{value} / {target}</b></div><div className="op-progress"><i style={{width:`${Math.min(100,value/target*100)}%`}} /></div></div>)}</div>
+        <div className="op-card op-tip"><b>Fokus pendekatan</b><p>Prioritaskan akun resmi pondok pesantren, komunitas ustaz, grup guru Al-Qur’an, pengajar tahfidz, dan jaringan alumni. DM ditujukan kepada admin akun atau pengelola komunitas, bukan menghubungi calon ustaz satu per satu.</p><button onClick={() => {setTab('lembaga');setShowUstadzForm(true);}}>＋ Catat akun komunitas</button></div>
+      </>}
+      {tab === 'lembaga' && <>
+        <div className="op-section-title"><div><span className="op-eyebrow">DATABASE JARINGAN</span><h2>Akun pondok & komunitas ustaz</h2></div><button className="op-primary" onClick={() => setShowUstadzForm(v=>!v)}>＋ Tambah akun</button></div>
+        {showUstadzForm && <form className="op-form op-card" onSubmit={addUstadz}><h3>Catat akun / komunitas</h3>
+          <label>Nama pondok / komunitas / akun Instagram *<input required value={ustadzForm.name} onChange={e=>setUstadzForm({...ustadzForm,name:e.target.value})} placeholder="Contoh: @komunitas_guruquran" /></label>
+          <div className="op-form-grid">
+            <label>Jenis jaringan<select value={ustadzForm.type} onChange={e=>setUstadzForm({...ustadzForm,type:e.target.value})}>{['Pondok pesantren','Komunitas ustaz','Komunitas ustazah','Grup guru Al-Qur’an','Komunitas tahfidz','Alumni pesantren','Organisasi pendidik','Lainnya'].map(x=><option key={x}>{x}</option>)}</select></label>
+            <label>Provinsi / wilayah<input value={ustadzForm.city} onChange={e=>setUstadzForm({...ustadzForm,city:e.target.value})} placeholder="Contoh: Sulawesi Selatan / Nasional" /></label>
+            <label>Akun Instagram / kontak admin<input value={ustadzForm.contact} onChange={e=>setUstadzForm({...ustadzForm,contact:e.target.value})} placeholder="@namaakun" /></label>
+            <label>Saluran kontak<select value={ustadzForm.channel} onChange={e=>setUstadzForm({...ustadzForm,channel:e.target.value})}><option>Instagram</option><option>Facebook</option><option>Website</option><option>Telegram</option><option>Lainnya</option></select></label>
+            <label>Tautan akun / sumber<input value={ustadzForm.source} onChange={e=>setUstadzForm({...ustadzForm,source:e.target.value})} placeholder="https://instagram.com/..." /></label>
+            <label>Perkiraan jangkauan anggota<input value={ustadzForm.reach} onChange={e=>setUstadzForm({...ustadzForm,reach:e.target.value})} placeholder="Mis. 500 anggota / 10 ribu followers" /></label>
+            <label>Status<select value={ustadzForm.status} onChange={e=>setUstadzForm({...ustadzForm,status:e.target.value})}>{USTAD_STATUS.map(x=><option key={x}>{x}</option>)}</select></label>
+            <label>Tanggal follow-up<input type="date" value={ustadzForm.followup} onChange={e=>setUstadzForm({...ustadzForm,followup:e.target.value})}/></label>
+          </div><label>Catatan hasil DM / izin membagikan<textarea rows="2" value={ustadzForm.note} onChange={e=>setUstadzForm({...ustadzForm,note:e.target.value})} placeholder="Nama admin, respons, izin share poster, jadwal follow-up..." /></label>
+          <div className="op-actions"><button type="button" className="op-secondary" onClick={()=>setShowUstadzForm(false)}>Batal</button><button className="op-primary">Simpan akun</button></div></form>}
+        <p className="op-muted">{(data.ustadz||[]).length} akun / komunitas tercatat</p>
+        {(data.ustadz||[]).length===0 ? <div className="op-empty"><span>☾</span><b>Belum ada akun komunitas</b><p>Mulai catat akun Instagram pondok dan komunitas yang akan dihubungi.</p><button onClick={()=>setShowUstadzForm(true)}>＋ Tambah akun pertama</button></div> : (data.ustadz||[]).map(x=><article className="op-institution op-card" key={x.id}><div className="op-institution-top"><div><b>{x.name}</b><span>{x.type}{x.city ? ` · ${x.city}` : ''}</span></div><button className="op-delete" aria-label={`Hapus ${x.name}`} onClick={()=>{if(confirm(`Hapus catatan ${x.name}?`))setData(d=>({...d,ustadz:(d.ustadz||[]).filter(y=>y.id!==x.id)}));}}>×</button></div><div className="op-meta">{x.channel}{x.contact ? ` · ${x.contact}` : ''}{x.reach ? ` · Jangkauan: ${x.reach}` : ''}</div>{x.source && /^https?:\/\//i.test(x.source) && <a className="op-source" href={x.source} target="_blank" rel="noopener noreferrer">Buka akun / sumber ↗</a>}<div className="op-institution-bottom"><select aria-label={`Status ${x.name}`} value={x.status} onChange={e=>updateUstadz(x.id,{status:e.target.value})}>{USTAD_STATUS.map(s=><option key={s}>{s}</option>)}</select><label className="op-follow">Tindak lanjut<input type="date" value={x.followup||''} onChange={e=>updateUstadz(x.id,{followup:e.target.value})}/></label></div>{x.note && <p className="op-note">{x.note}</p>}</article>)}
+      </>}
+      {tab === 'tugas' && <div className="op-card"><span className="op-eyebrow">PANDUAN KOMUNIKASI</span><h3>Alur DM Instagram</h3><ol><li>Catat akun resmi pondok / komunitas dan cek relevansinya.</li><li>Kirim DM perkenalan Muslim Job kepada admin akun.</li><li>Jika bersedia, kirim poster dan tautan pendaftaran untuk dibagikan.</li><li>Ubah status menjadi “Bersedia membagikan” dan catat hasilnya.</li><li>Follow-up satu kali secara sopan bila belum ada respons.</li></ol><p className="op-muted">Fokus pada admin komunitas dan akun institusi. Tidak perlu mengumpulkan nomor pribadi ustaz atau mengirim DM massal ke individu.</p></div>}
+      {tab === 'target' && <div className="op-card"><span className="op-eyebrow">TARGET 30 HARI</span><h3>Target jaringan kandidat</h3>{[['Akun komunitas ditemukan',100,ustadzCounts.prospek],['DM kepada admin dikirim',50,ustadzCounts.kontak],['Admin merespons / bersedia',20,ustadzCounts.respon],['Pendaftaran melalui jaringan',100,ustadzCounts.daftar]].map(([label,target,value])=><div className="op-progress-row" key={label}><div><span>{label}</span><b>{value} / {target}</b></div><div className="op-progress"><i style={{width:`${Math.min(100,value/target*100)}%`}} /></div></div>)}</div>}
+    </>}
+
+    {section && <>
+      <div className="op-footer-actions"><button className="op-primary" onClick={()=>downloadExcel(data)}>↓ Export Excel (.xlsx)</button><button className="op-secondary" onClick={()=>downloadJson(data)}>↓ Ekspor cadangan JSON</button><label className="op-import">↑ Impor cadangan JSON<input type="file" accept="application/json,.json" onChange={importBackup}/></label></div>
+      <p className="op-footnote">Simpan cadangan secara berkala. Menghapus data browser atau berpindah perangkat dapat menghilangkan catatan yang belum diekspor.</p>
+    </>}
   </div>;
 }
