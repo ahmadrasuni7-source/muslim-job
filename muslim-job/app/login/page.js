@@ -18,7 +18,7 @@ export default function Login() {
       : await supabase.auth.signInWithPassword({ email, password: pw });
     if (r.error) return setMsg(r.error.message);
     if (daftar && !r.data.session) return setMsg('Cek email Anda untuk konfirmasi, lalu masuk.');
-    router.push('/');
+    router.push('/lowongan');
   };
   const google = async () => {
     setMsg('');
