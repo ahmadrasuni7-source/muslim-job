@@ -17,7 +17,7 @@ export default function AturSandi() {
     setSt('proses');
     const { error } = await supabase.auth.updateUser({ password: pw });
     if (error) { setSt('diam'); return setMsg(error.message); }
-    setSt('ok'); setTimeout(() => router.push('/'), 1300);
+    setSt('ok'); setTimeout(() => router.push('/lowongan'), 1300);
   };
   return (<>
     <h2>Kata sandi baru</h2>
