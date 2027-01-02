@@ -11,7 +11,7 @@ export default function Selesai() {
       if (!session) { if (n++ < 8) return setTimeout(cek, 400); return router.replace('/login'); }
       const { data } = await supabase.from('profiles').select('peran_dikonfirmasi').eq('id', session.user.id).single();
       if (batal) return;
-      if (data && data.peran_dikonfirmasi === false) setTanya(true); else router.replace('/');
+      if (data && data.peran_dikonfirmasi === false) setTanya(true); else router.replace('/lowongan');
     };
     cek();
     return () => { batal = true; };
