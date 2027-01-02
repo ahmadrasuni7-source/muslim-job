@@ -7,7 +7,7 @@ import { Lonceng, Beranda, Berkas, Simpan, Pengguna, Plus, Cari, Perisai } from 
 import Logo from './Logo';
 import TemaToggle from './TemaToggle';
 const peta = (p) => {
-  if (p === '/' || p.startsWith('/job')) return '/';
+  if (p === '/lowongan' || p.startsWith('/job')) return '/lowongan';
   if (p.startsWith('/pelamar') || p.startsWith('/edit')) return '/lowongan-saya';
   if (p.startsWith('/ustadz')) return '/cari-ustadz';
   return p;
@@ -36,8 +36,8 @@ export default function Nav() {
     return () => { s.subscription.unsubscribe(); clearInterval(t); };
   }, []);
   let menu = [];
-  if (p?.role === 'ustadz') menu = [['/', 'Beranda', Beranda], ['/lamaran-saya', 'Lamaran', Berkas], ['/tersimpan', 'Tersimpan', Simpan]];
-  if (p?.role === 'yayasan') menu = [['/', 'Beranda', Beranda], ['/lowongan-saya', 'Lowongan', Berkas], ['/pasang', 'Pasang', Plus], ['/cari-ustadz', 'Ustadz', Cari]];
+  if (p?.role === 'ustadz') menu = [['/lowongan', 'Beranda', Beranda], ['/lamaran-saya', 'Lamaran', Berkas], ['/tersimpan', 'Tersimpan', Simpan]];
+  if (p?.role === 'yayasan') menu = [['/lowongan', 'Beranda', Beranda], ['/lowongan-saya', 'Lowongan', Berkas], ['/pasang', 'Pasang', Plus], ['/cari-ustadz', 'Ustadz', Cari]];
   if (p?.is_admin) menu.push(['/admin', 'Admin', Perisai]);
   if (p) menu.push(['/profil', 'Profil', Pengguna]);
   const aktif = peta(pathname);
