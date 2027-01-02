@@ -18,7 +18,7 @@ export default function Tersimpan() {
   if (!list) return <p className="mu">Memuat...</p>;
   return (<>
     <h2>Lowongan tersimpan</h2>
-    {list.length === 0 && <p className="mu">Belum ada. Ketuk Simpan di halaman lowongan. <Link href="/"><u>Cari lowongan</u></Link></p>}
+    {list.length === 0 && <p className="mu">Belum ada. Ketuk Simpan di halaman lowongan. <Link href="/lowongan"><u>Cari lowongan</u></Link></p>}
     {list.map(j => (
       <Link key={j.id} href={`/job/${j.id}`} className="card">
         <b>{j.judul}</b><div className="mu">{j.yayasan} - {[j.kota, j.daerah].filter(Boolean).join(', ')}</div>
