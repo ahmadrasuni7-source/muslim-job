@@ -29,7 +29,7 @@ export default function LamaranSaya() {
   return (<>
     <h2>Lamaran saya</h2>
     {msg && <p className="err">{msg}</p>}
-    {list.length === 0 && <p className="mu">Belum ada lamaran. <Link href="/"><u>Cari lowongan</u></Link></p>}
+    {list.length === 0 && <p className="mu">Belum ada lamaran. <Link href="/lowongan"><u>Cari lowongan</u></Link></p>}
     {list.map((a, i) => {
       const diterima = a.status === 'Accepted' || a.status === 'Hired';
       return (
